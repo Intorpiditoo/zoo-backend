@@ -1,0 +1,22 @@
+// ============================================================================
+//  animalRoutes.js  —  Mappa gli URL agli handler del controller
+// ============================================================================
+//  Il "router" di Express associa metodo HTTP + percorso -> funzione.
+//  Usiamo una FACTORY che riceve il controller gia' pronto (dependency
+//  injection): chi monta il router decide quale controller usare.
+// ============================================================================
+
+import { Router } from 'express';
+import asyncHandler from '../middleware/asyncHandler.js';
+
+export default function createAnimalRouter(animalController) {
+  const router = Router();
+
+  router.get('/', asyncHandler(animalController.getAll));
+  router.get('/:id', asyncHandler(animalController.getById));
+  router.post('/', asyncHandler(animalController.create));
+  router.put('/:id', asyncHandler(animalController.update));
+  router.delete('/:id', asyncHandler(animalController.delete));
+
+  return router;
+}

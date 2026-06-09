@@ -1,0 +1,35 @@
+{
+  "name": "zoo-backend-local",
+  "version": "1.0.0",
+  "description": "Lezione BackEndDeveloper (versione LOCALE, senza Docker): API CRUD di uno zoo con Express, SQLite e Prisma, costruita con classi ES6.",
+  "//note-type": "type=module abilita import/export (ES Modules) al posto di require().",
+  "type": "module",
+  "//note-main": "Punto di ingresso: il file che avvia il server HTTP.",
+  "main": "src/server.js",
+  "scripts": {
+    "//start": "Avvia il server normalmente.",
+    "start": "node src/server.js",
+    "//dev": "Sviluppo: --watch riavvia da solo a ogni salvataggio (Node 18+).",
+    "dev": "node --watch src/server.js",
+    "//migrate": "Crea/applica una migrazione in sviluppo (quando cambi schema.prisma).",
+    "migrate": "prisma migrate dev",
+    "//generate": "Rigenera il Prisma Client dopo aver cambiato lo schema.",
+    "generate": "prisma generate",
+    "//studio": "Apre Prisma Studio: GUI nel browser per vedere/modificare i dati.",
+    "studio": "prisma studio",
+    "//seed": "Popola il database con dati di esempio.",
+    "seed": "node prisma/seed.js",
+    "//reset": "Azzera e ricrea il DB applicando tutte le migrazioni (poi lancia 'npm run seed').",
+    "reset": "prisma migrate reset"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
+  }
+}

@@ -1,0 +1,18 @@
+// ============================================================================
+//  keeperRoutes.js  —  Mappa gli URL agli handler del controller
+// ============================================================================
+
+import { Router } from 'express';
+import asyncHandler from '../middleware/asyncHandler.js';
+
+export default function createKeeperRouter(keeperController) {
+  const router = Router();
+
+  router.get('/', asyncHandler(keeperController.getAll));
+  router.get('/:id', asyncHandler(keeperController.getById));
+  router.post('/', asyncHandler(keeperController.create));
+  router.put('/:id', asyncHandler(keeperController.update));
+  router.delete('/:id', asyncHandler(keeperController.delete));
+
+  return router;
+}

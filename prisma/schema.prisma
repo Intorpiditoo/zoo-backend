@@ -52,7 +52,8 @@ model Animal {
   weightKg    Float?   // 👈 NUOVO campo (opzionale: il "?" evita problemi sui dati esistenti)
   keeperId    Int?     // 👈 foreign key (opzionale)
   keeper      Keeper? @relation(fields: [keeperId], references: [id], onDelete: SetNull)
-
+  adoptions   Adoption[]   // 👈 un animale può avere molte adozioni
+  
   // Foreign key opzionale: un animale puo' non avere ancora un recinto.
   enclosureId Int?
 
@@ -64,7 +65,9 @@ model Animal {
 
   @@index([enclosureId])
 }
-
+// ----------------------------------------------------------------------------
+//  MODELLO: Keeper (il guardiano) — lato "uno" della relazione 1-N con Animal.
+// ----------------------------------------------------------------------------
 model Keeper {
   id        Int       @id @default(autoincrement())
   name      String
@@ -72,4 +75,16 @@ model Keeper {
   animals   Animal[]  // 👈 un guardiano cura molti animali
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+// ----------------------------------------------------------------------------
+//  MODELLO: Adoption (adozione) 
+// ----------------------------------------------------------------------------
+
+model Adoption {
+  id          Int      @id @default(autoincrement())
+  sponsorName String
+  type        String   // "base" oppure "premium"
+  animalId    Int
+  animal      Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
 }

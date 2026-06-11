@@ -1,11 +1,5 @@
 // ============================================================================
-//  KeeperService.js  —  La LOGICA DI BUSINESS degli keeper
-// ============================================================================
-//  Il service e' il "cervello": sta tra il controller (HTTP) e il repository
-//  (DB), e contiene le REGOLE (validazione, 404, capienza recinto).
-//
-//  Dependency Injection: riceve i repository nel costruttore invece di
-//  crearseli da solo, cosi' nei test possiamo passargli dei mock.
+//  KeeperService.js  —  La LOGICA DI BUSINESS dei keeper
 // ============================================================================
 
 import Keeper from '../models/Keeper.js';
@@ -23,7 +17,7 @@ export default class KeeperService {
   async getById(id) {
     const keeper = await this.keeperRepository.findById(id);
     if (!keeper) {
-      throw new NotFoundError(`Keepere con id ${id} non trovato.`);
+      throw new NotFoundError(`Guardiano con id ${id} non trovato.`);
     }
     return keeper;
   }
@@ -41,7 +35,7 @@ export default class KeeperService {
   async update(id, payload) {
     const existing = await this.keeperRepository.findById(id);
     if (!existing) {
-      throw new NotFoundError(`Keepere con id ${id} non trovato.`);
+      throw new NotFoundError(`Guardiano con id ${id} non trovato.`);
     }
 
     const merged = new Keeper({ ...existing, ...payload, id });
@@ -59,7 +53,7 @@ export default class KeeperService {
   async delete(id) {
     const existing = await this.keeperRepository.findById(id);
     if (!existing) {
-      throw new NotFoundError(`Keepere con id ${id} non trovato.`);
+      throw new NotFoundError(`Guardiano con id ${id} non trovato.`);
     }
     await this.keeperRepository.delete(id);
   }

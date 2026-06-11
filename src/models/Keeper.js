@@ -34,6 +34,12 @@ export default class Keeper {
       id: this.id,
       name: this.name,
       shift: this.shift,
+      animals: this.animals?.map((a) => ({
+        id: a.id,
+        name: a.name,
+        species: a.species,
+        age: a.age,
+      })),
     };
   }
 
@@ -44,10 +50,7 @@ export default class Keeper {
       id: record.id,
       name: record.name,
       shift: record.shift,
+      animals: record.animals ?? [],
     });
-    if (record.enclosure) {
-      keeper._enclosure = record.enclosure;
-    }
-    return keeper;
   }
 }

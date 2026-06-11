@@ -27,6 +27,13 @@ export default class AnimalController {
     res.status(200).json(animal);
   };
 
+  // GET /api/animals/:id/razione
+  getRazione = async (req, res) => {
+    const id = Number(req.params.id);
+    const razione = await this.animalService.getRazione(id);
+    res.status(200).json(razione);
+  };
+
   // POST /api/animals
   create = async (req, res) => {
     const created = await this.animalService.create(req.body);

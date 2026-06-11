@@ -10,11 +10,14 @@
 
 import Animal from '../models/Animal.js';
 import { NotFoundError, ValidationError, ConflictError } from '../errors/AppError.js';
+import { dietaPerSpecie } from '../diets/Diet.js';
 
 export default class AnimalService {
-  constructor(animalRepository, enclosureRepository) {
+  constructor(animalRepository, enclosureRepository, auditLogger, notifier) {
     this.animalRepository = animalRepository;
     this.enclosureRepository = enclosureRepository;
+    this.auditLogger = auditLogger; // 👈 nuova riga
+    this.notifier = notifier; // 👈 nuova riga
   }
 
   async getAll() {
@@ -29,6 +32,17 @@ export default class AnimalService {
     return animal;
   }
 
+  // Calcola la razione di un animale in base alla sua specie.
+  async getRazione(id) {
+    const animal = await this.getById(id); // riusa il controllo 404 già scritto
+    const dieta = dietaPerSpecie(animal.species);
+    return {
+      animale: animal.name,
+      specie: animal.species,
+      razione: dieta.razioneGiornaliera(animal),
+    };
+  }
+
   async create(payload) {
     const animal = new Animal(payload);
     const errors = animal.validate();
@@ -40,7 +54,19 @@ export default class AnimalService {
       await this.#assertEnclosureHasRoom(animal.enclosureId);
     }
 
-    return this.animalRepository.create(animal);
+    // 3) Salviamo tramite il repository.
+    const creato = await this.animalRepository.create(animal);
+    // 4) Registriamo l'evento. Il service NON sa COME si logga: chiede e basta.
+    this.auditLogger.log('ANIMALE_CREATO', { id: creato.id, nome: creato.name });
+
+    // Se l'animale è in un recinto, controlliamo se ora è pieno e avvisiamo.
+    if (creato.enclosureId != null) {
+      const recinto = await this.enclosureRepository.findById(creato.enclosureId);
+      if (recinto && recinto.isFull()) {
+        this.notifier.invia(`Il recinto "${recinto.name}" è ora pieno!`);
+      }
+    }
+    return creato;
   }
 
   async update(id, payload) {
@@ -83,7 +109,9 @@ export default class AnimalService {
       throw new ValidationError(`Il recinto con id ${enclosureId} non esiste.`);
     }
     if (enclosure.isFull()) {
-      throw new ConflictError(`Il recinto "${enclosure.name}" e' pieno (capienza ${enclosure.capacity}).`);
+      throw new ConflictError(
+        `Il recinto "${enclosure.name}" e' pieno (capienza ${enclosure.capacity}).`,
+      );
     }
   }
 }

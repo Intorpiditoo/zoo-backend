@@ -1,5 +1,5 @@
 // ============================================================================
-//  KeeperController.js  —  Il "traduttore" tra HTTP e logica di business
+//  KeeperController.js  —  Controller HTTP dei guardiani
 // ============================================================================
 
 export default class KeeperController {

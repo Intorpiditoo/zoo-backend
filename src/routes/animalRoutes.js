@@ -14,6 +14,7 @@ export default function createAnimalRouter(animalController) {
 
   router.get('/', asyncHandler(animalController.getAll));
   router.get('/:id', asyncHandler(animalController.getById));
+  router.get('/:id/razione', asyncHandler(animalController.getRazione));
   router.post('/', asyncHandler(animalController.create));
   router.put('/:id', asyncHandler(animalController.update));
   router.delete('/:id', asyncHandler(animalController.delete));

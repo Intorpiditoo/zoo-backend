@@ -4,9 +4,25 @@
 //  Stessa filosofia di Animal.js: una classe che unisce dati e comportamenti.
 //  Qui mostriamo anche regole piu' interessanti: posti liberi e capienza.
 // ============================================================================
+import type { Enclosure as PrismaEnclosure } from '@prisma/client';
+import Animal from './Animal.js';
+
+export interface EnclosureInput {
+  id?: number | null;
+  name: string;
+  habitat: string;
+  capacity: number;
+  animals?: Animal[];
+}
 
 export default class Enclosure {
-  constructor({ id = null, name, habitat, capacity, animals = [] }) {
+  id: number | null;
+  name: string;
+  habitat: string;
+  capacity: number;
+  animals: Animal[];
+
+  constructor({ id = null, name, habitat, capacity, animals = [] }: EnclosureInput) {
     this.id = id;
     this.name = name;
     this.habitat = habitat;
@@ -15,7 +31,7 @@ export default class Enclosure {
   }
 
   // --- VALIDAZIONE ---
-  validate() {
+  validate(): string[] {
     const errors = [];
 
     if (!this.name || typeof this.name !== 'string') {
@@ -32,15 +48,15 @@ export default class Enclosure {
   }
 
   // --- LOGICA DI DOMINIO ---
-  get occupancy() {
+  get occupancy(): number {
     return this.animals ? this.animals.length : 0;
   }
 
-  get availableSpots() {
+  get availableSpots(): number {
     return this.capacity - this.occupancy;
   }
 
-  isFull() {
+  isFull(): boolean {
     return this.occupancy >= this.capacity;
   }
 
@@ -64,14 +80,14 @@ export default class Enclosure {
   }
 
   // --- FACTORY da Prisma ---
-  static fromPrisma(record) {
+  static fromPrisma(record: PrismaEnclosure | null): Enclosure | null {
     if (!record) return null;
     return new Enclosure({
       id: record.id,
       name: record.name,
       habitat: record.habitat,
       capacity: record.capacity,
-      animals: record.animals ?? [],
+      animals: record.animals?.map(Animal.fromPrisma).filter((a): a is Animal => a !== null) ?? [],
     });
   }
 }

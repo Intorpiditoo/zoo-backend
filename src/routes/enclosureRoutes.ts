@@ -4,8 +4,9 @@
 
 import { Router } from 'express';
 import asyncHandler from '../middleware/asyncHandler.js';
+import type EnclosureController from '../controllers/EnclosureController.js';
 
-export default function createEnclosureRouter(enclosureController) {
+export default function createEnclosureRouter(enclosureController: EnclosureController) {
   const router = Router();
 
   router.get('/', asyncHandler(enclosureController.getAll));

@@ -8,7 +8,7 @@
 import createApp from './app.js';
 import prisma from './config/database.js';
 
-const PORT = process.env.PORT || 3000;
+const PORT: number = Number(process.env.PORT) || 3000;
 
 const app = createApp();
 
@@ -20,7 +20,7 @@ const server = app.listen(PORT, () => {
 // --- GRACEFUL SHUTDOWN ---
 // Quando il processo viene fermato chiudiamo ordinatamente: prima il server
 // HTTP, poi la connessione al database.
-async function shutdown(signal) {
+async function shutdown(signal: any) {
   console.log(`\n${signal} ricevuto: arresto in corso...`);
   server.close(async () => {
     await prisma.$disconnect();

@@ -2,23 +2,26 @@
 //  AdoptionService.js  —  La LOGICA DI BUSINESS delle adozioni
 // ============================================================================
 
-import Adoption from '../models/Adoption.js';
+import Adoption, { AdoptionInput } from '../models/Adoption.js';
+import type AdoptionRepository from '../repositories/AdoptionRepository.js';
+import type AnimalRepository from '../repositories/AnimalRepository.js';
+import type AuditLogger from './AuditLogger.js';
+import type { Notifier } from '../notifiers/Notifier.js';
 import { NotFoundError, ValidationError, ConflictError } from '../errors/AppError.js';
-import { dietaPerSpecie } from '../diets/Diet.js';
 
 export default class AdoptionService {
-  constructor(adoptionRepository, animalRepository, auditLogger, notifier) {
-    this.adoptionRepository = adoptionRepository;
-    this.animalRepository = animalRepository;
-    this.auditLogger = auditLogger; // 👈 nuova riga
-    this.notifier = notifier; // 👈 nuova riga
-  }
+  constructor(
+    private adoptionRepository: AdoptionRepository,
+    private animalRepository: AnimalRepository,
+    private auditLogger: AuditLogger,
+    private notifier: Notifier,
+  ) {}
 
-  async getAll() {
+  async getAll(): Promise<Adoption[]> {
     return this.adoptionRepository.findAll();
   }
 
-  async getById(id) {
+  async getById(id: number): Promise<Adoption> {
     const adoption = await this.adoptionRepository.findById(id);
     if (!adoption) {
       throw new NotFoundError(`Adoptione con id ${id} non trovato.`);
@@ -26,7 +29,7 @@ export default class AdoptionService {
     return adoption;
   }
 
-  async create(payload) {
+  async create(payload: AdoptionInput): Promise<Adoption> {
     const adoption = new Adoption(payload);
     const errors = adoption.validate();
     if (errors.length > 0) {
@@ -56,7 +59,7 @@ export default class AdoptionService {
   }
 
   // Metodo privato (#): verifica che l'animale esista.
-  async #assertAnimalExist(animalId) {
+  async #assertAnimalExist(animalId: number): Promise<void> {
     const animal = await this.animalRepository.findById(animalId);
     if (!animal) {
       throw new ValidationError(`L'animale con id ${animalId} non esiste.`);

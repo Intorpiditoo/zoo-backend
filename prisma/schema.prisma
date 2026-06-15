@@ -29,13 +29,13 @@ datasource db {
 //  MODELLO: Enclosure (il recinto) — lato "uno" della relazione 1-N.
 // ----------------------------------------------------------------------------
 model Enclosure {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  habitat   String
-  capacity  Int
+  id       Int    @id @default(autoincrement())
+  name     String @unique
+  habitat  String
+  capacity Int
 
   // Campo virtuale (non e' una colonna): la lista degli animali ospitati.
-  animals   Animal[]
+  animals Animal[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -45,37 +45,39 @@ model Enclosure {
 //  MODELLO: Animal (l'animale) — lato "molti".
 // ----------------------------------------------------------------------------
 model Animal {
-  id          Int      @id @default(autoincrement())
-  name        String
-  species     String
-  age         Int
-  weightKg    Float?   // 👈 NUOVO campo (opzionale: il "?" evita problemi sui dati esistenti)
-  keeperId    Int?     // 👈 foreign key (opzionale)
-  keeper      Keeper? @relation(fields: [keeperId], references: [id], onDelete: SetNull)
-  adoptions   Adoption[]   // 👈 un animale può avere molte adozioni
-  
+  id        Int        @id @default(autoincrement())
+  name      String
+  species   String
+  age       Int
+  weightKg  Float? // 👈 NUOVO campo (opzionale: il "?" evita problemi sui dati esistenti)
+  keeperId  Int? // 👈 foreign key (opzionale)
+  keeper    Keeper?    @relation(fields: [keeperId], references: [id], onDelete: SetNull)
+  adoptions Adoption[] // 👈 un animale può avere molte adozioni
+
   // Foreign key opzionale: un animale puo' non avere ancora un recinto.
   enclosureId Int?
 
   // onDelete: SetNull -> se cancello un recinto, gli animali restano (enclosureId = null).
-  enclosure   Enclosure? @relation(fields: [enclosureId], references: [id], onDelete: SetNull)
+  enclosure Enclosure? @relation(fields: [enclosureId], references: [id], onDelete: SetNull)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([enclosureId])
 }
+
 // ----------------------------------------------------------------------------
 //  MODELLO: Keeper (il guardiano) — lato "uno" della relazione 1-N con Animal.
 // ----------------------------------------------------------------------------
 model Keeper {
-  id        Int       @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   name      String
-  shift     String    // es. "mattina", "notte"
-  animals   Animal[]  // 👈 un guardiano cura molti animali
+  shift     String // es. "mattina", "notte"
+  animals   Animal[] // 👈 un guardiano cura molti animali
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
 // ----------------------------------------------------------------------------
 //  MODELLO: Adoption (adozione) 
 // ----------------------------------------------------------------------------
@@ -83,7 +85,7 @@ model Keeper {
 model Adoption {
   id          Int      @id @default(autoincrement())
   sponsorName String
-  type        String   // "base" oppure "premium"
+  type        String // "base" oppure "premium"
   animalId    Int
   animal      Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())

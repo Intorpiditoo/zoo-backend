@@ -2,19 +2,18 @@
 //  EnclosureService.js  —  Logica di business dei recinti
 // ============================================================================
 
-import Enclosure from '../models/Enclosure.js';
+import Enclosure, { EnclosureInput } from '../models/Enclosure.js';
 import { NotFoundError, ValidationError, ConflictError } from '../errors/AppError.js';
+import type EnclosureRepository from '../repositories/EnclosureRepository.js';
 
 export default class EnclosureService {
-  constructor(enclosureRepository) {
-    this.enclosureRepository = enclosureRepository;
-  }
+  constructor(private enclosureRepository: EnclosureRepository) {}
 
-  async getAll() {
+  async getAll(): Promise<Enclosure[]> {
     return this.enclosureRepository.findAll();
   }
 
-  async getById(id) {
+  async getById(id: number): Promise<Enclosure> {
     const enclosure = await this.enclosureRepository.findById(id);
     if (!enclosure) {
       throw new NotFoundError(`Recinto con id ${id} non trovato.`);
@@ -22,7 +21,7 @@ export default class EnclosureService {
     return enclosure;
   }
 
-  async create(payload) {
+  async create(payload: EnclosureInput): Promise<Enclosure> {
     const enclosure = new Enclosure(payload);
     const errors = enclosure.validate();
     if (errors.length > 0) {
@@ -38,7 +37,7 @@ export default class EnclosureService {
     return this.enclosureRepository.create(enclosure);
   }
 
-  async update(id, payload) {
+  async update(id: number, payload: Partial<EnclosureInput>): Promise<Enclosure> {
     const existing = await this.enclosureRepository.findById(id);
     if (!existing) {
       throw new NotFoundError(`Recinto con id ${id} non trovato.`);
@@ -53,7 +52,7 @@ export default class EnclosureService {
     // Non si puo' ridurre la capienza sotto il numero di animali presenti.
     if (merged.capacity < existing.occupancy) {
       throw new ConflictError(
-        `Capienza (${merged.capacity}) inferiore agli animali gia' presenti (${existing.occupancy}).`
+        `Capienza (${merged.capacity}) inferiore agli animali gia' presenti (${existing.occupancy}).`,
       );
     }
 
@@ -64,7 +63,7 @@ export default class EnclosureService {
     });
   }
 
-  async delete(id) {
+  async delete(id: number): Promise<void> {
     const existing = await this.enclosureRepository.findById(id);
     if (!existing) {
       throw new NotFoundError(`Recinto con id ${id} non trovato.`);

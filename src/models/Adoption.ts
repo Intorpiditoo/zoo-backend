@@ -2,8 +2,22 @@
 //  Adoption.js  —  Il MODELLO DI DOMINIO "Adozione"
 // =========================================================================
 
+import type { Adoption as PrismaAdoption } from '@prisma/client';
+import Animal from './Animal.js';
+
+export interface AdoptionInput {
+  id?: number | null;
+  sponsorName: string;
+  type: string;
+  animalId: number;
+}
+
 export default class Adoption {
-  constructor({ id = null, sponsorName, type, animalId }) {
+  id: number | null;
+  sponsorName: string;
+  type: string;
+  animalId: number;
+  constructor({ id = null, sponsorName, type, animalId }: AdoptionInput) {
     this.id = id;
     this.sponsorName = sponsorName;
     this.type = type;
@@ -11,7 +25,7 @@ export default class Adoption {
   }
 
   // --- COMPORTAMENTO 1: validazione ---
-  validate() {
+  validate(): string[] {
     const errors = [];
 
     if (!this.sponsorName || typeof this.sponsorName !== 'string') {
@@ -23,9 +37,8 @@ export default class Adoption {
     if (this.type !== 'base' && this.type !== 'premium') {
       errors.push("Il tipo di adozione può essere solo 'base' o 'premium'");
     }
-
-    if (!Number.isInteger(this.animalId) || this.animalId < 0 || !this.animalId) {
-      errors.push("Il campo 'animalId' è obbligatorio e deve essere un intero >= 0.");
+    if (!this.animalId) {
+      errors.push("Inserisci l'ID di un animale valido!");
     }
 
     return errors; // vuoto = tutto ok
@@ -42,7 +55,7 @@ export default class Adoption {
   }
 
   // --- FACTORY: da riga del DB a istanza Adoption (metodo statico) ---
-  static fromPrisma(record) {
+  static fromPrisma(record: PrismaAdoption | null): Adoption | null {
     if (!record) return null;
     const adoption = new Adoption({
       id: record.id,

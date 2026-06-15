@@ -4,8 +4,9 @@
 
 import { Router } from 'express';
 import asyncHandler from '../middleware/asyncHandler.js';
+import type KeeperController from '../controllers/KeeperController.js';
 
-export default function createKeeperRouter(keeperController) {
+export default function createKeeperRouter(keeperController: KeeperController) {
   const router = Router();
 
   router.get('/', asyncHandler(keeperController.getAll));

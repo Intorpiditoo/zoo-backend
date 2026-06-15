@@ -10,15 +10,15 @@ import prisma from '../config/database.js';
 import Enclosure from '../models/Enclosure.js';
 
 export default class EnclosureRepository {
-  async findAll() {
+  async findAll(): Promise<Enclosure[]> {
     const rows = await prisma.enclosure.findMany({
       include: { animals: true },
       orderBy: { id: 'asc' },
     });
-    return rows.map(Enclosure.fromPrisma);
+    return rows.map((row) => Enclosure.fromPrisma(row)!);
   }
 
-  async findById(id) {
+  async findById(id: number): Promise<Enclosure | null> {
     const row = await prisma.enclosure.findUnique({
       where: { id },
       include: { animals: true },
@@ -27,12 +27,12 @@ export default class EnclosureRepository {
   }
 
   // Cerca per nome: serve a impedire recinti duplicati (name e' @unique).
-  async findByName(name) {
+  async findByName(name: string): Promise<Enclosure | null> {
     const row = await prisma.enclosure.findUnique({ where: { name } });
     return Enclosure.fromPrisma(row);
   }
 
-  async create(data) {
+  async create(data: Enclosure): Promise<Enclosure> {
     const row = await prisma.enclosure.create({
       data: {
         name: data.name,
@@ -41,19 +41,19 @@ export default class EnclosureRepository {
       },
       include: { animals: true },
     });
-    return Enclosure.fromPrisma(row);
+    return Enclosure.fromPrisma(row)!;
   }
 
-  async update(id, data) {
+  async update(id: number, data: Partial<Enclosure>): Promise<Enclosure> {
     const row = await prisma.enclosure.update({
       where: { id },
       data,
       include: { animals: true },
     });
-    return Enclosure.fromPrisma(row);
+    return Enclosure.fromPrisma(row)!;
   }
 
-  async delete(id) {
+  async delete(id: number): Promise<void> {
     // Grazie a onDelete: SetNull, gli animali NON vengono cancellati.
     await prisma.enclosure.delete({ where: { id } });
   }

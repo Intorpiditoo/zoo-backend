@@ -2,7 +2,9 @@
 
 // Lo "stampo" base: un animale ha solo un nome, nessuna abilità speciale.
 class Animale {
-  constructor(nome) {
+  protected nome: string;
+
+  constructor(nome: string) {
     this.nome = nome;
   }
 }
@@ -10,17 +12,19 @@ class Animale {
 // Due CAPACITÀ separate (mixin). Ognuna aggiunge UN metodo a una classe data.
 // Le daremo solo agli animali che le possiedono davvero.
 // prettier-ignore
-const Nuotatore = (Base) => class extends Base {
+const Nuotatore = (Base: any) => class extends Base {
   nuota() { return `${this.nome} nuota`; }
 };
 // prettier-ignore
-const Volatore = (Base) => class extends Base {
+const Volatore = (Base: any) => class extends Base {
   vola() { return `${this.nome} vola`; }
 };
 // prettier-ignore
-const Scalatore = (Base) => class extends Base {
+const Scalatore = (Base: any) => class extends Base {
     arrampica() {return `${this.nome} scala` }
 }
+
+const Pippo = new Animale('Pippo');
 
 // Ora "componiamo" ogni animale con le capacità giuste:
 class Pinguino extends Nuotatore(Animale) {} // solo nuotare
@@ -38,4 +42,6 @@ console.log(new Gorilla('Harambe').arrampica()); // Harambe scala
 
 // Il leone NON ha il metodo vola(): chiederne il "tipo" dà 'undefined',
 // cioè "questo metodo qui non esiste". Ed è giusto così.
-console.log('Il leone ha vola()?', typeof new Leone('Leo').vola);
+
+// DA ERRORE IN QUANTO IL LEONE NON PUO' VOLARE
+console.log('Il leone ha vola()? No', typeof (new Leone('Leo') as any).vola === 'undefined');

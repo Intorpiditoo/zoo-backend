@@ -2,19 +2,18 @@
 //  KeeperService.js  —  La LOGICA DI BUSINESS dei keeper
 // ============================================================================
 
-import Keeper from '../models/Keeper.js';
+import Keeper, { type KeeperInput } from '../models/Keeper.js';
 import { NotFoundError, ValidationError, ConflictError } from '../errors/AppError.js';
+import KeeperRepository from '../repositories/KeeperRepository.js';
 
 export default class KeeperService {
-  constructor(keeperRepository) {
-    this.keeperRepository = keeperRepository;
-  }
+  constructor(private keeperRepository: KeeperRepository) {}
 
-  async getAll() {
+  async getAll(): Promise<Keeper[]> {
     return this.keeperRepository.findAll();
   }
 
-  async getById(id) {
+  async getById(id: number): Promise<Keeper> {
     const keeper = await this.keeperRepository.findById(id);
     if (!keeper) {
       throw new NotFoundError(`Guardiano con id ${id} non trovato.`);
@@ -22,7 +21,7 @@ export default class KeeperService {
     return keeper;
   }
 
-  async create(payload) {
+  async create(payload: KeeperInput): Promise<Keeper> {
     const keeper = new Keeper(payload);
     const errors = keeper.validate();
     if (errors.length > 0) {
@@ -32,7 +31,7 @@ export default class KeeperService {
     return this.keeperRepository.create(keeper);
   }
 
-  async update(id, payload) {
+  async update(id: number, payload: KeeperInput): Promise<Keeper> {
     const existing = await this.keeperRepository.findById(id);
     if (!existing) {
       throw new NotFoundError(`Guardiano con id ${id} non trovato.`);
@@ -50,7 +49,7 @@ export default class KeeperService {
     });
   }
 
-  async delete(id) {
+  async delete(id: number): Promise<void> {
     const existing = await this.keeperRepository.findById(id);
     if (!existing) {
       throw new NotFoundError(`Guardiano con id ${id} non trovato.`);

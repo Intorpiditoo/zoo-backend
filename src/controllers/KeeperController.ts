@@ -2,39 +2,40 @@
 //  KeeperController.js  —  Controller HTTP dei guardiani
 // ============================================================================
 
+import type { Request, Response } from 'express';
+import type KeeperService from '../services/KeeperService.js';
+
 export default class KeeperController {
-  constructor(keeperService) {
-    this.keeperService = keeperService;
-  }
+  constructor(private keeperService: KeeperService) {}
 
   // GET /api/keepers
-  getAll = async (req, res) => {
+  getAll = async (req: Request, res: Response): Promise<void> => {
     const keepers = await this.keeperService.getAll();
     res.status(200).json(keepers);
   };
 
   // GET /api/keepers/:id
-  getById = async (req, res) => {
+  getById = async (req: Request, res: Response): Promise<void> => {
     const id = Number(req.params.id); // i params sono stringhe: convertiamo
     const keeper = await this.keeperService.getById(id);
     res.status(200).json(keeper);
   };
 
   // POST /api/keepers
-  create = async (req, res) => {
+  create = async (req: Request, res: Response): Promise<void> => {
     const created = await this.keeperService.create(req.body);
     res.status(201).json(created); // 201 = Created
   };
 
   // PUT /api/keepers/:id
-  update = async (req, res) => {
+  update = async (req: Request, res: Response): Promise<void> => {
     const id = Number(req.params.id);
     const updated = await this.keeperService.update(id, req.body);
     res.status(200).json(updated);
   };
 
   // DELETE /api/keepers/:id
-  delete = async (req, res) => {
+  delete = async (req: Request, res: Response): Promise<void> => {
     const id = Number(req.params.id);
     await this.keeperService.delete(id);
     res.status(204).send(); // 204 = No Content

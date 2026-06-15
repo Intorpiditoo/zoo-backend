@@ -6,15 +6,15 @@ import prisma from '../config/database.js';
 import Keeper from '../models/Keeper.js';
 
 export default class KeeperRepository {
-  async findAll() {
+  async findAll(): Promise<Keeper[]> {
     const rows = await prisma.keeper.findMany({
       include: { animals: true },
       orderBy: { id: 'asc' },
     });
-    return rows.map(Keeper.fromPrisma);
+    return rows.map((row) => Keeper.fromPrisma(row)!);
   }
 
-  async findById(id) {
+  async findById(id: number): Promise<Keeper | null> {
     const row = await prisma.keeper.findUnique({
       where: { id },
       include: { animals: true },
@@ -22,17 +22,17 @@ export default class KeeperRepository {
     return Keeper.fromPrisma(row);
   }
 
-  async findByName(name) {
-    const row = await prisma.keeper.findUnique({ where: { name } });
-    return Keeper.fromPrisma(row);
+  async findByName(name: string): Promise<Keeper[]> {
+    const rows = await prisma.keeper.findMany({ where: { name } });
+    return rows.map((r) => Keeper.fromPrisma(r)!);
   }
 
-  async findByShift(shift) {
-    const row = await prisma.keeper.findUnique({ where: { shift } });
-    return Keeper.fromPrisma(row);
+  async findByShift(shift: string): Promise<Keeper[]> {
+    const rows = await prisma.keeper.findMany({ where: { shift } });
+    return rows.map((r) => Keeper.fromPrisma(r)!);
   }
 
-  async create(data) {
+  async create(data: Keeper): Promise<Keeper> {
     const row = await prisma.keeper.create({
       data: {
         name: data.name,
@@ -40,19 +40,19 @@ export default class KeeperRepository {
       },
       include: { animals: true },
     });
-    return Keeper.fromPrisma(row);
+    return Keeper.fromPrisma(row)!;
   }
 
-  async update(id, data) {
+  async update(id: number, data: Partial<Keeper>): Promise<Keeper> {
     const row = await prisma.keeper.update({
       where: { id },
       data,
       include: { animals: true },
     });
-    return Keeper.fromPrisma(row);
+    return Keeper.fromPrisma(row)!;
   }
 
-  async delete(id) {
+  async delete(id: number): Promise<void> {
     await prisma.keeper.delete({ where: { id } });
   }
 }

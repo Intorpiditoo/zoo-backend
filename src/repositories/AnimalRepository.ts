@@ -10,54 +10,55 @@ import prisma from '../config/database.js';
 import Animal from '../models/Animal.js';
 
 export default class AnimalRepository {
-  async findAll() {
+  // "Promise<Animal[]>" = una promessa che, risolta, dà un array di Animal.
+  // Annotare i ritorni è il regalo più grande: l'editor sa SEMPRE cosa torna ogni metodo.
+  async findAll(): Promise<Animal[]> {
     const rows = await prisma.animal.findMany({
       include: { enclosure: true },
-      include: { keeper: true },
       orderBy: { id: 'asc' },
     });
-    return rows.map(Animal.fromPrisma);
+    // fromPrisma può restituire null SOLO se la riga è null: qui le righe esistono,
+    // quindi con "!" (non-null assertion) diciamo a TS "fidati, qui è un Animal".
+    return rows.map((row) => Animal.fromPrisma(row)!);
   }
 
-  async findById(id) {
+  // "Animal | null": findById può non trovare nulla. Il tipo costringe chi lo usa
+  // (il service) a gestire il caso "non trovato" — niente più null dimenticati.
+  async findById(id: number): Promise<Animal | null> {
     const row = await prisma.animal.findUnique({
       where: { id },
       include: { enclosure: true },
-      include: { keeper: true },
     });
     return Animal.fromPrisma(row);
   }
 
-  async create(data) {
+  async create(data: Animal): Promise<Animal> {
     const row = await prisma.animal.create({
       data: {
         name: data.name,
         species: data.species,
         age: data.age,
-        weightKg: data.weightKg ?? null, // 👈 nuovo
+        weightKg: data.weightKg ?? null, // salva il peso (null se non fornito)
         enclosureId: data.enclosureId ?? null,
       },
       include: { enclosure: true },
-      include: { keeper: true },
     });
-    return Animal.fromPrisma(row);
+    return Animal.fromPrisma(row)!;
   }
 
-  async update(id, data) {
+  // "Partial<Animal>" = un oggetto con ALCUNI campi di Animal (tutti opzionali):
+  // negli update non siamo obbligati a passarli tutti. È un "tipo di utilità" di TS.
+  async update(id: number, data: Partial<Animal>): Promise<Animal> {
     const row = await prisma.animal.update({
       where: { id },
       data,
       include: { enclosure: true },
-      include: { keeper: true },
     });
-    return Animal.fromPrisma(row);
+    return Animal.fromPrisma(row)!;
   }
 
-  async delete(id) {
+  // "Promise<void>": non restituisce nulla, fa solo l'effetto (cancella).
+  async delete(id: number): Promise<void> {
     await prisma.animal.delete({ where: { id } });
-  }
-
-  async countByEnclosure(enclosureId) {
-    return prisma.animal.count({ where: { enclosureId } });
   }
 }

@@ -5,10 +5,8 @@
 //    dell'animale come testo (e non deve mai bloccare il programma).
 // ---------------------------------------------------------------
 class Animale {
-  constructor(nome) {
-    this.nome = nome;
-  }
-  verso() {
+  constructor(public nome: string) {}
+  verso(): string {
     return '...';
   }
 }
@@ -16,23 +14,23 @@ class Animale {
 // Sottotipi ONESTI: ognuno è "un tipo di Animale" e rispetta il contratto,
 // restituendo il proprio verso.
 class Leone extends Animale {
-  verso() {
+  verso(): string {
     return 'Ruggito!';
   }
 }
 
 class Lupo extends Animale {
-  verso() {
+  verso(): string {
     return 'Ululato!';
   }
 }
 class Pappagallo extends Animale {
-  verso() {
+  verso(): string {
     return 'Ciao ciao!';
   }
 }
 class Serpente extends Animale {
-  verso() {
+  verso(): string {
     return 'Sssss';
   }
 }
@@ -41,7 +39,7 @@ class Serpente extends Animale {
 // 2) Il "consumatore": l'appello mattutino. Scorre la lista e chiama ogni
 //    animale, SENZA sapere di che tipo sia: si fida del contratto verso().
 // ---------------------------------------------------------------
-function appelloMattutino(animali) {
+function appelloMattutino(animali: Animale[]): void {
   for (const animale of animali) {
     console.log(`${animale.nome}: ${animale.verso()}`);
   }
@@ -62,7 +60,7 @@ appelloMattutino([
 //    Non rispetta il contratto del padre.
 // ---------------------------------------------------------------
 class PesceMuto extends Animale {
-  verso() {
+  verso(): string {
     throw new Error('I pesci non emettono versi!');
   } // 💥
 }
@@ -75,6 +73,6 @@ try {
     new PesceMuto('Nemo'), // 💥 qui l'appello si blocca...
     new Pappagallo('Rio'), // ...e Rio non verrà mai chiamato!
   ]);
-} catch (e) {
+} catch (e: any) {
   console.log('💥 Appello interrotto:', e.message);
 }

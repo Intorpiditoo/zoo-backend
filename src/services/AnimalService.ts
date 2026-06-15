@@ -8,23 +8,27 @@
 //  crearseli da solo, cosi' nei test possiamo passargli dei mock.
 // ============================================================================
 
-import Animal from '../models/Animal.js';
-import { NotFoundError, ValidationError, ConflictError } from '../errors/AppError.js';
+import Animal, { type AnimalInput } from '../models/Animal.js';
+import type AnimalRepository from '../repositories/AnimalRepository.js';
+import type EnclosureRepository from '../repositories/EnclosureRepository.js';
+import type AuditLogger from './AuditLogger.js';
+import type { Notifier } from '../notifiers/Notifier.js';
 import { dietaPerSpecie } from '../diets/Diet.js';
+import { NotFoundError, ValidationError, ConflictError } from '../errors/AppError.js';
 
 export default class AnimalService {
-  constructor(animalRepository, enclosureRepository, auditLogger, notifier) {
-    this.animalRepository = animalRepository;
-    this.enclosureRepository = enclosureRepository;
-    this.auditLogger = auditLogger; // 👈 nuova riga
-    this.notifier = notifier; // 👈 nuova riga
-  }
+  constructor(
+    private animalRepository: AnimalRepository,
+    private enclosureRepository: EnclosureRepository,
+    private auditLogger: AuditLogger,
+    private notifier: Notifier,
+  ) {}
 
-  async getAll() {
+  async getAll(): Promise<Animal[]> {
     return this.animalRepository.findAll();
   }
 
-  async getById(id) {
+  async getById(id: number): Promise<Animal> {
     const animal = await this.animalRepository.findById(id);
     if (!animal) {
       throw new NotFoundError(`Animale con id ${id} non trovato.`);
@@ -33,7 +37,7 @@ export default class AnimalService {
   }
 
   // Calcola la razione di un animale in base alla sua specie.
-  async getRazione(id) {
+  async getRazione(id: number): Promise<{ animale: string; specie: string; razione: unknown }> {
     const animal = await this.getById(id); // riusa il controllo 404 già scritto
     const dieta = dietaPerSpecie(animal.species);
     return {
@@ -43,7 +47,7 @@ export default class AnimalService {
     };
   }
 
-  async create(payload) {
+  async create(payload: AnimalInput): Promise<Animal> {
     const animal = new Animal(payload);
     const errors = animal.validate();
     if (errors.length > 0) {
@@ -69,7 +73,7 @@ export default class AnimalService {
     return creato;
   }
 
-  async update(id, payload) {
+  async update(id: number, payload: Partial<AnimalInput>): Promise<Animal> {
     const existing = await this.animalRepository.findById(id);
     if (!existing) {
       throw new NotFoundError(`Animale con id ${id} non trovato.`);
@@ -94,7 +98,7 @@ export default class AnimalService {
     });
   }
 
-  async delete(id) {
+  async delete(id: number): Promise<void> {
     const existing = await this.animalRepository.findById(id);
     if (!existing) {
       throw new NotFoundError(`Animale con id ${id} non trovato.`);
@@ -103,7 +107,7 @@ export default class AnimalService {
   }
 
   // Metodo privato (#): verifica che il recinto esista e non sia pieno.
-  async #assertEnclosureHasRoom(enclosureId) {
+  async #assertEnclosureHasRoom(enclosureId: number): Promise<void> {
     const enclosure = await this.enclosureRepository.findById(enclosureId);
     if (!enclosure) {
       throw new ValidationError(`Il recinto con id ${enclosureId} non esiste.`);

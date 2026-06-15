@@ -8,8 +8,9 @@
 
 import { Router } from 'express';
 import asyncHandler from '../middleware/asyncHandler.js';
+import type AnimalController from '../controllers/AnimalController.js';
 
-export default function createAnimalRouter(animalController) {
+export default function createAnimalRouter(animalController: AnimalController) {
   const router = Router();
 
   router.get('/', asyncHandler(animalController.getAll));

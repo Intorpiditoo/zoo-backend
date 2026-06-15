@@ -7,15 +7,30 @@
 //     comportamenti (validazione, regole, come si presenta verso l'esterno).
 // ============================================================================
 
+import type { Keeper as PrismaKeeper } from '@prisma/client';
+import Animal from './Animal.js';
+
+export interface KeeperInput {
+  id?: number | null;
+  name: string;
+  shift: string;
+  animals?: Animal[];
+}
+
 export default class Keeper {
-  constructor({ id = null, name, shift }) {
+  id: number | null;
+  name: string;
+  shift: string;
+  animals: Animal[];
+  constructor({ id = null, name, shift, animals = [] }: KeeperInput) {
     this.id = id;
     this.name = name;
     this.shift = shift;
+    this.animals = animals; // puo' arrivare dalla join di Prisma
   }
 
   // --- COMPORTAMENTO 1: validazione ---
-  validate() {
+  validate(): string[] {
     const errors = [];
 
     if (!this.name || typeof this.name !== 'string') {
@@ -44,13 +59,13 @@ export default class Keeper {
   }
 
   // --- FACTORY: da riga del DB a istanza Keeper (metodo statico) ---
-  static fromPrisma(record) {
+  static fromPrisma(record: PrismaKeeper | null): Keeper | null {
     if (!record) return null;
-    const keeper = new Keeper({
+    return new Keeper({
       id: record.id,
       name: record.name,
       shift: record.shift,
-      animals: record.animals ?? [],
+      animals: record.animals?.map(Animal.fromPrisma).filter((a): a is Animal => a !== null) ?? [],
     });
   }
 }

@@ -6,28 +6,28 @@ import prisma from '../config/database.js';
 import Adoption from '../models/Adoption.js';
 
 export default class AdoptionRepository {
-  async findAll() {
+  async findAll(): Promise<Adoption[]> {
     const rows = await prisma.adoption.findMany({
       orderBy: { id: 'asc' },
     });
-    return rows.map(Adoption.fromPrisma);
+    return rows.map((row) => Adoption.fromPrisma(row)!);
   }
 
-  async findById(id) {
+  async findById(id: number): Promise<Adoption | null> {
     const row = await prisma.adoption.findUnique({
       where: { id },
     });
     return Adoption.fromPrisma(row);
   }
 
-  async create(data) {
+  async create(data: Adoption): Promise<Adoption> {
     const row = await prisma.adoption.create({
       data: {
         sponsorName: data.sponsorName,
         type: data.type,
-        animalId: data.animalId ?? null,
+        animalId: data.animalId,
       },
     });
-    return Adoption.fromPrisma(row);
+    return Adoption.fromPrisma(row)!;
   }
 }

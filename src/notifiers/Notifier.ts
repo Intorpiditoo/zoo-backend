@@ -6,36 +6,37 @@
 //    Se qualcuno crea un notificatore e si dimentica di scrivere invia(),
 //    erediterà questo metodo che lancia un errore: un promemoria che dice
 //    "devi implementarmi". (In Java/C# questa sarebbe una interface.)
-export class Notifier {
-  invia(messaggio) {
-    throw new Error('Metodo invia() non implementato in questa sottoclasse');
-  }
+export interface Notifier {
+  invia(messaggio: string): void; // IL CONTRATTO, senza implementazione
 }
 
 // 2) UN'IMPLEMENTAZIONE CONCRETA.
 //    "extends Notifier" = "è un tipo di Notifier", quindi rispetta il contratto.
 //    Qui il "come" è semplice: scrive il messaggio nella console del server.
-export class ConsoleNotifier extends Notifier {
-  invia(messaggio) {
+export class ConsoleNotifier implements Notifier {
+  // "implements" = "rispetto il contratto"
+  invia(messaggio: string): void {
     console.log('[NOTIFICA]', messaggio);
   }
 }
 
 // ESEMPIO (non serve scriverlo ora): un'altra implementazione dello stesso contratto.
-export class EmailNotifier extends Notifier {
-  invia(messaggio) {
+export class EmailNotifier implements Notifier {
+  invia(messaggio: string) {
     // qui andrebbe il codice vero per spedire un'email...
     console.log('📧 email inviata con il testo:', messaggio);
   }
 }
 
 // ESERCIZIO 5.6
-export class FakeNotifier extends Notifier {
+export class FakeNotifier implements Notifier {
+  inviati: string[];
+
   constructor() {
-    (super(), (this.inviati = []));
+    this.inviati = [];
   }
 
-  invia(messaggio) {
+  invia(messaggio: string) {
     this.inviati.push(messaggio);
   }
 }

@@ -22,6 +22,12 @@ export default class EnclosureController {
     res.status(200).json(enclosure);
   };
 
+  getByName = async (req: Request, res: Response): Promise<void> => {
+    const name = String(req.params.name);
+    const enclosure = await this.enclosureService.getByName(name);
+    res.status(200).json(enclosure);
+  };
+
   create = async (req: Request, res: Response): Promise<void> => {
     const created = await this.enclosureService.create(req.body);
     res.status(201).json(created);

@@ -21,6 +21,20 @@ export default class KeeperController {
     res.status(200).json(keeper);
   };
 
+  // GET /api/keepers/name/:name
+  getByName = async (req: Request, res: Response): Promise<void> => {
+    const name = String(req.params.name);
+    const keepers = await this.keeperService.getByName(name);
+    res.status(200).json(keepers);
+  };
+
+  // GET /api/keepers/shift/:shift
+  getByShift = async (req: Request, res: Response): Promise<void> => {
+    const shift = String(req.params.shift);
+    const keepers = await this.keeperService.getByShift(shift);
+    res.status(200).json(keepers);
+  };
+
   // POST /api/keepers
   create = async (req: Request, res: Response): Promise<void> => {
     const created = await this.keeperService.create(req.body);

@@ -20,6 +20,13 @@ export default class EnclosureService {
     }
     return enclosure;
   }
+  async getByName(name: string): Promise<Enclosure> {
+    const enclosure = await this.enclosureRepository.findByName(name);
+    if (!enclosure) {
+      throw new NotFoundError(`Recinto con nome ${name} non trovato.`);
+    }
+    return enclosure;
+  }
 
   async create(payload: EnclosureInput): Promise<Enclosure> {
     const enclosure = new Enclosure(payload);

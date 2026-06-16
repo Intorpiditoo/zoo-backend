@@ -21,6 +21,21 @@ export default class KeeperService {
     return keeper;
   }
 
+  async getByName(name: string): Promise<Keeper[]> {
+    const keepers = await this.keeperRepository.findByName(name);
+    if (!keepers || keepers.length === 0) {
+      throw new NotFoundError(`Guardiano con nome ${name} non trovato.`);
+    }
+    return keepers;
+  }
+  async getByShift(shift: string): Promise<Keeper[]> {
+    const keepers = await this.keeperRepository.findByShift(shift);
+    if (!keepers || keepers.length === 0) {
+      throw new NotFoundError(`Guardiano con il turno ${shift} non trovato.`);
+    }
+    return keepers;
+  }
+
   async create(payload: KeeperInput): Promise<Keeper> {
     const keeper = new Keeper(payload);
     const errors = keeper.validate();

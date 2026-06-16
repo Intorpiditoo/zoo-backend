@@ -61,7 +61,7 @@ async function main() {
     data: { name: 'Pingu', species: 'Pinguino', age: 1 },
   });
   await prisma.keeper.create({
-    data: { id: 1, name: 'Giorgio', shift: 'Mattino' },
+    data: { name: 'Giorgio', shift: 'Mattino' },
   });
 
   console.log('✅ Seeding completato:');

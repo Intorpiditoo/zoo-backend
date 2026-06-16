@@ -11,6 +11,7 @@ export default function createEnclosureRouter(enclosureController: EnclosureCont
 
   router.get('/', asyncHandler(enclosureController.getAll));
   router.get('/:id', asyncHandler(enclosureController.getById));
+  router.get('/name/:name', asyncHandler(enclosureController.getByName));
   router.post('/', asyncHandler(enclosureController.create));
   router.put('/:id', asyncHandler(enclosureController.update));
   router.delete('/:id', asyncHandler(enclosureController.delete));

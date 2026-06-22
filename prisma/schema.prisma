@@ -45,20 +45,20 @@ model Enclosure {
 //  MODELLO: Animal (l'animale) — lato "molti".
 // ----------------------------------------------------------------------------
 model Animal {
-  id        Int        @id @default(autoincrement())
-  name      String
-  species   String
-  age       Int
-  weightKg  Float? // 👈 NUOVO campo (opzionale: il "?" evita problemi sui dati esistenti)
-  keeperId  Int? // 👈 foreign key (opzionale)
+  id       Int    @id @default(autoincrement())
+  name     String
+  species  String
+  age      Int
+  weightKg Float? // 👈 NUOVO campo (opzionale: il "?" evita problemi sui dati esistenti)
+  keeperId Int? // 👈 foreign key (opzionale)
+
   keeper    Keeper?    @relation(fields: [keeperId], references: [id], onDelete: SetNull)
   adoptions Adoption[] // 👈 un animale può avere molte adozioni
 
   // Foreign key opzionale: un animale puo' non avere ancora un recinto.
   enclosureId Int?
-
   // onDelete: SetNull -> se cancello un recinto, gli animali restano (enclosureId = null).
-  enclosure Enclosure? @relation(fields: [enclosureId], references: [id], onDelete: SetNull)
+  enclosure   Enclosure? @relation(fields: [enclosureId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

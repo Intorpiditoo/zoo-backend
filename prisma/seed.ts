@@ -16,12 +16,21 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Inizio seeding...');
 
-  // Pulizia: prima gli animali (lato "molti"), poi i recinti (lato "uno").
+  // Pulizia: prima le adozioni (lato "molti" rispetto agli animali),
+  // poi gli animali (lato "molti" rispetto a recinti/guardiani),
+  // poi recinti e guardiani (lato "uno").
+  await prisma.adoption.deleteMany();
   await prisma.animal.deleteMany();
   await prisma.enclosure.deleteMany();
+  await prisma.keeper.deleteMany();
 
-  // "nested write": creando il recinto creiamo anche i suoi animali, e Prisma
-  // collega in automatico le foreign key.
+  // --- GUARDIANI ---
+  const mario = await prisma.keeper.create({ data: { name: 'Mario', shift: 'Mattino' } });
+  const giorgio = await prisma.keeper.create({ data: { name: 'Giorgio', shift: 'Mattino' } });
+  const luisa = await prisma.keeper.create({ data: { name: 'Luisa', shift: 'Pomeriggio' } });
+  const carlo = await prisma.keeper.create({ data: { name: 'Carlo', shift: 'Notte' } });
+
+  // --- RECINTI + ANIMALI ---
   const savana = await prisma.enclosure.create({
     data: {
       name: 'Savana',
@@ -29,9 +38,10 @@ async function main() {
       capacity: 10,
       animals: {
         create: [
-          { name: 'Leo', species: 'Leone', age: 5 },
-          { name: 'Zara', species: 'Zebra', age: 3 },
-          { name: 'Gigi', species: 'Giraffa', age: 7 },
+          { name: 'Leo', species: 'Leone', age: 5, weightKg: 190.5, keeperId: mario.id },
+          { name: 'Zara', species: 'Zebra', age: 3, weightKg: 320.0, keeperId: mario.id },
+          { name: 'Gigi', species: 'Giraffa', age: 7, weightKg: 800.0, keeperId: giorgio.id },
+          { name: 'Nala', species: 'Leonessa', age: 4, weightKg: 150.0, keeperId: mario.id },
         ],
       },
     },
@@ -44,8 +54,22 @@ async function main() {
       capacity: 6,
       animals: {
         create: [
-          { name: 'Kong', species: 'Gorilla', age: 12 },
-          { name: 'Rio', species: 'Pappagallo', age: 2 },
+          { name: 'Kong', species: 'Gorilla', age: 12, weightKg: 160.0, keeperId: luisa.id },
+          { name: 'Rio', species: 'Pappagallo', age: 2, weightKg: 0.4, keeperId: luisa.id },
+        ],
+      },
+    },
+  });
+
+  const montagna = await prisma.enclosure.create({
+    data: {
+      name: 'Rifugio Montano',
+      habitat: 'montagna',
+      capacity: 8,
+      animals: {
+        create: [
+          { name: 'Bruno', species: 'Orso', age: 6, weightKg: 250.0, keeperId: carlo.id },
+          { name: 'Stella', species: 'Capra', age: 3, weightKg: 60.0, keeperId: carlo.id },
         ],
       },
     },
@@ -56,18 +80,41 @@ async function main() {
     data: { name: 'Acquario', habitat: 'acquatico', capacity: 20 },
   });
 
-  // Un animale SENZA recinto (relazione opzionale).
-  await prisma.animal.create({
-    data: { name: 'Pingu', species: 'Pinguino', age: 1 },
+  // Un animale SENZA recinto ma CON guardiano (relazione enclosure opzionale).
+  const pingu = await prisma.animal.create({
+    data: { name: 'Pingu', species: 'Pinguino', age: 1, weightKg: 4.5, keeperId: carlo.id },
   });
-  await prisma.keeper.create({
-    data: { name: 'Giorgio', shift: 'Mattino' },
+
+  // --- ADOZIONI ---
+  // Recuperiamo gli id degli animali appena creati per collegarli alle adozioni.
+  const leo = await prisma.animal.findFirstOrThrow({ where: { name: 'Leo' } });
+  const zara = await prisma.animal.findFirstOrThrow({ where: { name: 'Zara' } });
+  const kong = await prisma.animal.findFirstOrThrow({ where: { name: 'Kong' } });
+  const bruno = await prisma.animal.findFirstOrThrow({ where: { name: 'Bruno' } });
+
+  await prisma.adoption.create({
+    data: { sponsorName: 'Federico', type: 'premium', animalId: leo.id },
+  });
+  await prisma.adoption.create({
+    data: { sponsorName: 'Anna', type: 'base', animalId: zara.id },
+  });
+  await prisma.adoption.create({
+    data: { sponsorName: 'Federico', type: 'base', animalId: kong.id },
+  });
+  await prisma.adoption.create({
+    data: { sponsorName: 'Giulia', type: 'premium', animalId: pingu.id },
+  });
+  await prisma.adoption.create({
+    data: { sponsorName: 'Giulia', type: 'base', animalId: bruno.id },
   });
 
   console.log('✅ Seeding completato:');
-  console.log(`   Recinti creati: ${savana.name}, ${foresta.name}, ${acquario.name}`);
-  console.log('   Animali creati: 6 (di cui 1 senza recinto)');
-  console.log('   Guardiano creato.');
+  console.log(
+    `   Recinti creati: ${savana.name}, ${foresta.name}, ${montagna.name}, ${acquario.name}`,
+  );
+  console.log('   Animali creati: 9 (di cui 1 senza recinto)');
+  console.log('   Guardiani creati: 4');
+  console.log('   Adozioni creati: 5');
 }
 
 main()

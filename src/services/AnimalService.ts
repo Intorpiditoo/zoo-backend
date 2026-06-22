@@ -36,6 +36,11 @@ export default class AnimalService {
     return animal;
   }
 
+  async getAdults(): Promise<Animal[]> {
+    const animals = await this.animalRepository.findAll();
+    return animals.filter((animal) => animal.isAdult());
+  }
+
   // Calcola la razione di un animale in base alla sua specie.
   async getRazione(id: number): Promise<{ animale: string; specie: string; razione: unknown }> {
     const animal = await this.getById(id); // riusa il controllo 404 già scritto

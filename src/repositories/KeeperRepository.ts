@@ -22,12 +22,12 @@ export default class KeeperRepository {
     return Keeper.fromPrisma(row);
   }
 
-  async findByName(name: string): Promise<Keeper[] | null> {
+  async findByName(name: string): Promise<Keeper[]> {
     const rows = await prisma.keeper.findMany({ where: { name } });
     return rows.map((r) => Keeper.fromPrisma(r)!);
   }
 
-  async findByShift(shift: string): Promise<Keeper[] | null> {
+  async findByShift(shift: string): Promise<Keeper[]> {
     const rows = await prisma.keeper.findMany({ where: { shift } });
     return rows.map((r) => Keeper.fromPrisma(r)!);
   }

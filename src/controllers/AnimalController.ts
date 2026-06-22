@@ -33,6 +33,11 @@ export default class AnimalController {
     res.status(200).json(animal);
   };
 
+  getAdults = async (req: Request, res: Response): Promise<void> => {
+    const adults = await this.animalService.getAdults();
+    res.status(200).json(adults);
+  };
+
   // Endpoint aggiunto nello Step 2 (razione di cibo per specie).
   getRazione = async (req: Request, res: Response): Promise<void> => {
     const id = Number(req.params.id);

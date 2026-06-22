@@ -32,6 +32,27 @@ export default class AnimalRepository {
     return Animal.fromPrisma(row);
   }
 
+  async findAdults(): Promise<Animal[]> {
+    const rows = await prisma.animal.findMany({ include: { enclosure: true } });
+    return rows.map((row) => Animal.fromPrisma(row)!).filter((animal) => animal.isAdult());
+  }
+
+  /*
+  Qua il filtraggio dell'eta lo fa il DB (più efficiente), ma non possiamo usare "isAdult()" perché Prisma non sa di questa funzione.
+  1) Se vogliamo filtrare in DB, dobbiamo duplicare la logica di isAdult() (>= 2 anni) in questa query.
+  2) Se vogliamo usare isAdult(), dobbiamo prendere tutti gli animali e poi filtrare in JS (meno efficiente).
+
+  Esempio di query con filtro in DB:
+  async findAdults(): Promise<Animal[]> {
+  const rows = await prisma.animal.findMany({
+    include: { enclosure: true },
+    where: { age: { gte: 2 } }, // >= 2 anni
+    orderBy: { id: 'asc' },
+  });
+  return rows.map((row) => Animal.fromPrisma(row)!);
+}
+*/
+
   async create(data: Animal): Promise<Animal> {
     const row = await prisma.animal.create({
       data: {

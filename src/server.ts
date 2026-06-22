@@ -29,5 +29,7 @@ async function shutdown(signal: any) {
   });
 }
 
+//Ciao dal branch
+
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));

@@ -2,7 +2,7 @@
 
 # Zoo API - versione A
 
-# Zoo API – descrizione dello zoo
+# Zoo API – descrizione dello ZOO
 
 Benvenuto/a! Questo progetto è uno **zoo** (animali e recinti) con cui imparerai a
 costruire un backend con **Node.js, Express, SQLite e Prisma**, organizzato con le

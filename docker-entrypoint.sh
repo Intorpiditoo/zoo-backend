@@ -13,3 +13,4 @@ echo "🚀 Migrazioni applicate. Avvio l'applicazione..."
 # 'exec "$@"' esegue il comando passato dal Dockerfile (il "CMD": npx tsx src/server.ts).
 # In pratica: "adesso lancia l'app".
 exec "$@"
+#gorda

@@ -4,6 +4,7 @@ FROM node:20-slim
 
 # "RUN" esegue un comando DURANTE la costruzione dell'immagine.
 # Qui installiamo "openssl", un programma di sistema che serve a Prisma (lo strumento
+#groda
 # che parla col database). L'ultima riga cancella i file temporanei dell'installazione,
 # così l'immagine non si gonfia inutilmente.
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -8,3 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4 # 1. scarica il codice
       - run: docker compose up -d --build # 2. costruisci e avvia l'app
+#cazzo culo

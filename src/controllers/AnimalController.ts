@@ -23,6 +23,7 @@ export default class AnimalController {
   // ": Promise<void>" = è una funzione async che non restituisce un valore
   // (risponde tramite res, non con un return).
   getAll = async (req: Request, res: Response): Promise<void> => {
+    console.log('AnimalController.getAll()');
     const animals = await this.animalService.getAll();
     res.status(200).json(animals);
   };

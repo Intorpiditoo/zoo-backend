@@ -46,22 +46,22 @@ jobs:
       - name: Build immagine
         run: |
           docker build \
-            -t "$GITEA_IMAGE:${{ github.sha }}" \
+            -t "$GITEA_IMAGE:1.0.0" \
             -t "$GITEA_IMAGE:latest" \
-            -t "$DOCKERHUB_IMAGE:${{ github.sha }}" \
+            -t "$DOCKERHUB_IMAGE:1.0.0" \
             -t "$DOCKERHUB_IMAGE:latest" \
             .
 
       # Push su Gitea
       - name: Push Gitea Registry
         run: |
-          docker push "$GITEA_IMAGE:${{ github.sha }}"
+          docker push "$GITEA_IMAGE:1.0.0"
           docker push "$GITEA_IMAGE:latest"
 
       # Push su Docker Hub
       - name: Push Docker Hub
         run: |
-          docker push "$DOCKERHUB_IMAGE:${{ github.sha }}"
+          docker push "$DOCKERHUB_IMAGE:1.0.0"
           docker push "$DOCKERHUB_IMAGE:latest"
 
   deploy:

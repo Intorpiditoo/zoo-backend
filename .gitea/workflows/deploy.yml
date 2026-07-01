@@ -45,7 +45,7 @@ jobs:
       # Una sola build con quattro tag
       - name: Build immagine
         run: |
-          docker build \
+          docker build --platform linux/amd64 \
             -t "$GITEA_IMAGE:1.0.0" \
             -t "$GITEA_IMAGE:latest" \
             -t "$DOCKERHUB_IMAGE:1.0.0" \

@@ -1,18 +1,3 @@
-# ============================================================================
-#  deploy-registry.yml — CI/CD con registry: build → tag → push → deploy via pull
-# ----------------------------------------------------------------------------
-#  Va messo nel repo zoo-backend in:  .gitea/workflows/deploy.yml
-#  A ogni push su main: costruisce l'immagine, la pubblica sul registry di Gitea
-#  con due tag (la versione = commit SHA, e "latest"), poi il deploy SCARICA
-#  l'immagine e la avvia (non la ribuilda).
-#
-#  PREREQUISITI (una volta sola):
-#   - Runner attivo (modulo 040).
-#   - Nei Settings del repo → Actions → Secrets aggiungi:
-#       REG_USER = il tuo username Gitea
-#       REG_PASS = la tua password Gitea (o un token)
-# ============================================================================
-
 name: Build, Push & Deploy
 
 on:
@@ -37,53 +22,36 @@ jobs:
 
       # Login a Docker Hub
       - name: Login Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
 
-      # Una sola build con quattro tag
+      # Build dell'immagine
       - name: Build immagine
         run: |
           docker build --platform linux/amd64 \
-            -t "$GITEA_IMAGE:1.1.0" \
+            -t "$GITEA_IMAGE:1.0.0" \
             -t "$GITEA_IMAGE:latest" \
-            -t "$DOCKERHUB_IMAGE:1.1.0" \
+            -t "$DOCKERHUB_IMAGE:1.0.0" \
             -t "$DOCKERHUB_IMAGE:latest" \
             .
 
-      # Push su Gitea
+      # Push sul registry di Gitea
       - name: Push Gitea Registry
         run: |
-          docker push "$GITEA_IMAGE:1.1.0"
+          docker push "$GITEA_IMAGE:1.0.0"
           docker push "$GITEA_IMAGE:latest"
 
       # Push su Docker Hub
       - name: Push Docker Hub
         run: |
-          docker push "$DOCKERHUB_IMAGE:1.1.0"
+          docker push "$DOCKERHUB_IMAGE:1.0.0"
           docker push "$DOCKERHUB_IMAGE:latest"
 
-  deploy:
+  deploy-render:
     runs-on: ubuntu-latest
     needs: build-and-push
 
     steps:
-      - name: Login Gitea Registry
-        run: echo "${{ secrets.REG_PASS }}" | docker login localhost:3030 -u "${{ secrets.REG_USER }}" --password-stdin
-
-      - name: Scarica l'immagine
-        run: docker pull "$GITEA_IMAGE:latest"
-
-      - name: Riavvia il container
-        run: |
-          docker rm -f zoo-api || true
-          docker run -d \
-            --name zoo-api \
-            -p 3000:3000 \
-            -e DATABASE_URL="file:/app/prisma/dev.db" \
-            -v zoo-data:/app/prisma \
-            "$GITEA_IMAGE:latest"
-
-      - name: Fine
-        run: echo "✅ Deploy completato"
+      - name: Trigger Render Deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK"

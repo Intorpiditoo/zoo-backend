@@ -43,6 +43,17 @@ export default function createApp() {
 
   // express.json() legge il body JSON e lo mette in req.body.
   app.use(express.json());
+  // --- Middleware per i log ---
+  app.use(pinoHttp());
+
+  // --- Middleware per le metriche ---
+  // Conta ogni richiesta quando finisce.
+  app.use((req, res, next) => {
+    res.on('finish', () => {
+      httpRequests.inc({ method: req.method, route: req.path, status: res.statusCode });
+    });
+    next();
+  });
 
   // --- COSTRUZIONE DELLE DIPENDENZE (dall'interno verso l'esterno) ---
   const animalRepository = new AnimalRepository();
@@ -50,10 +61,10 @@ export default function createApp() {
   const keeperRepository = new KeeperRepository();
   const adoptionRepository = new AdoptionRepository();
 
-  const fakeNotifier = new FakeNotifier();
-  fakeNotifier.invia('Recinto pieno');
-  fakeNotifier.invia('Altro messaggio');
-  console.log(fakeNotifier.inviati);
+  // const fakeNotifier = new FakeNotifier();
+  // fakeNotifier.invia('Recinto pieno');
+  // fakeNotifier.invia('Altro messaggio');
+  // console.log(fakeNotifier.inviati);
 
   const notifier = new ConsoleNotifier();
   const auditLogger = new AuditLogger();
@@ -86,27 +97,16 @@ export default function createApp() {
   app.use('/api/enclosures', createEnclosureRouter(enclosureController));
   app.use('/api/keepers', createKeeperRouter(keeperController));
   app.use('/api/adoptions', createAdoptionRouter(adoptionController));
-  // --- GESTIONE ERRORI (sempre per ULTIMI) ---
-  app.use(notFoundHandler);
-  app.use(errorHandler);
-
-  // --- LOGS ---
-  app.use(pinoHttp());
-
-  // --- METRICHE ---
-  // Conta ogni richiesta quando finisce.
-  app.use((req, res, next) => {
-    res.on('finish', () => {
-      httpRequests.inc({ method: req.method, route: req.path, status: res.statusCode });
-    });
-    next();
-  });
 
   // Endpoint che espone le metriche (lo leggerà Prometheus).
   app.get('/metrics', async (req, res) => {
     res.set('Content-Type', register.contentType);
     res.end(await register.metrics());
   });
+
+  // --- GESTIONE ERRORI (sempre per ULTIMI) ---
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

@@ -10,6 +10,8 @@
 // ============================================================================
 
 import express from 'express';
+import pinoHttp from 'pino-http';
+import { register, httpRequests } from './metrics.js';
 
 import { ConsoleNotifier, Notifier, FakeNotifier } from './notifiers/Notifier.js';
 
@@ -87,6 +89,24 @@ export default function createApp() {
   // --- GESTIONE ERRORI (sempre per ULTIMI) ---
   app.use(notFoundHandler);
   app.use(errorHandler);
+
+  // --- LOGS ---
+  app.use(pinoHttp());
+
+  // --- METRICHE ---
+  // Conta ogni richiesta quando finisce.
+  app.use((req, res, next) => {
+    res.on('finish', () => {
+      httpRequests.inc({ method: req.method, route: req.path, status: res.statusCode });
+    });
+    next();
+  });
+
+  // Endpoint che espone le metriche (lo leggerà Prometheus).
+  app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', register.contentType);
+    res.end(await register.metrics());
+  });
 
   return app;
 }

@@ -7,6 +7,7 @@ on:
 env:
   GITEA_IMAGE: localhost:3030/${{ github.repository }}
   DOCKERHUB_IMAGE: ${{ secrets.DOCKER_USERNAME }}/zoo-backend
+  APP_VERSION: '1.2.0'
 
 jobs:
   build-and-push:
@@ -16,6 +17,11 @@ jobs:
       - name: Checkout del codice
         uses: actions/checkout@v4
 
+      # Calcola lo SHA corto del commit, usato per taggare la build in modo univoco.
+      - name: Calcola SHA corto
+        id: vars
+        run: echo "sha_short=$(echo ${{ github.sha }} | cut -c1-7)" >> "$GITHUB_OUTPUT"
+
       # Login al registry di Gitea
       - name: Login Gitea Registry
         run: echo "${{ secrets.REG_PASS }}" | docker login localhost:3030 -u "${{ secrets.REG_USER }}" --password-stdin
@@ -24,26 +30,33 @@ jobs:
       - name: Login Docker Hub
         run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
 
-      # Build dell'immagine
+      # Build dell'immagine, taggata con: versione SemVer, versione+sha, e latest.
       - name: Build immagine
         run: |
+          SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
           docker build --platform linux/amd64 \
-            -t "$GITEA_IMAGE:1.1.0" \
+            -t "$GITEA_IMAGE:${APP_VERSION}" \
+            -t "$GITEA_IMAGE:${APP_VERSION}-${SHA_SHORT}" \
             -t "$GITEA_IMAGE:latest" \
-            -t "$DOCKERHUB_IMAGE:1.1.0" \
+            -t "$DOCKERHUB_IMAGE:${APP_VERSION}" \
+            -t "$DOCKERHUB_IMAGE:${APP_VERSION}-${SHA_SHORT}" \
             -t "$DOCKERHUB_IMAGE:latest" \
             .
 
       # Push sul registry di Gitea
       - name: Push Gitea Registry
         run: |
-          docker push "$GITEA_IMAGE:1.1.0"
+          SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
+          docker push "$GITEA_IMAGE:${APP_VERSION}"
+          docker push "$GITEA_IMAGE:${APP_VERSION}-${SHA_SHORT}"
           docker push "$GITEA_IMAGE:latest"
 
       # Push su Docker Hub
       - name: Push Docker Hub
         run: |
-          docker push "$DOCKERHUB_IMAGE:1.1.0"
+          SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
+          docker push "$DOCKERHUB_IMAGE:${APP_VERSION}"
+          docker push "$DOCKERHUB_IMAGE:${APP_VERSION}-${SHA_SHORT}"
           docker push "$DOCKERHUB_IMAGE:latest"
 
   deploy-render:
@@ -55,3 +68,10 @@ jobs:
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
+
+      - name: Attesa avvio
+        run: sleep 60
+
+      - name: Verifica health check
+        run: |
+          curl -f https://zoo-backend-1-0-0.onrender.com/health || exit 1

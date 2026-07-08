@@ -8,8 +8,9 @@ set -e
 echo "🔧 Applico le migrazioni del database (prisma migrate deploy)..."
 npx prisma migrate deploy
 
+# Popola il database con dati di esempio (seed). Serve per avere qualche dato iniziale da usare nell'app.
 echo "🌱 Popolamento del database (seed)..."
-npx tsx src/seed.ts
+npx tsx prisma/seed.ts
 
 # Database pronto: ora avvio l'app vera e propria.
 echo "🚀 Migrazioni applicate. Avvio l'applicazione..."

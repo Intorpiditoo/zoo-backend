@@ -8,6 +8,9 @@ set -e
 echo "🔧 Applico le migrazioni del database (prisma migrate deploy)..."
 npx prisma migrate deploy
 
+echo "🌱 Popolamento del database (seed)..."
+npx tsx src/seed.ts
+
 # Database pronto: ora avvio l'app vera e propria.
 echo "🚀 Migrazioni applicate. Avvio l'applicazione..."
 # 'exec "$@"' esegue il comando passato dal Dockerfile (il "CMD": npx tsx src/server.ts).

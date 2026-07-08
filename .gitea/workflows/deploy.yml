@@ -2,7 +2,7 @@ name: Build, Push & Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 env:
   GITEA_IMAGE: localhost:3030/${{ github.repository }}

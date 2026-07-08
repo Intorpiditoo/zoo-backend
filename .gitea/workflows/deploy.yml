@@ -1,51 +1,102 @@
-# ============================================================================
-#  deploy-staging-prod.yml — Due ambienti (staging + produzione) instradati dal branch
-# ----------------------------------------------------------------------------
-#  Va messo nel repo zoo-backend in:  .gitea/workflows/deploy.yml
-#  A ogni push:
-#    - branch "develop" → costruisce l'immagine :staging, la pubblica su Docker Hub e
-#      fa il deploy sul servizio di STAGING (Render Deploy Hook di staging);
-#    - branch "main"    → idem ma con :prod e il servizio di PRODUZIONE.
-#
-#  PREREQUISITI (una volta sola) — Settings del repo → Actions → Secrets:
-#    DOCKERHUB_USER       = username Docker Hub
-#    DOCKERHUB_TOKEN      = access token Docker Hub
-#    RENDER_HOOK_STAGING  = Deploy Hook del servizio "zoo-staging"
-#    RENDER_HOOK_PROD     = Deploy Hook del servizio "zoo-prod"
-# ============================================================================
-
-name: Deploy staging / produzione
+name: Build, Push & Deploy
 
 on:
   push:
-    branches: [develop, main] # ascolto DUE branch
+    branches: [main]
+
+env:
+  GITEA_IMAGE: localhost:3030/${{ github.repository }}
+  DOCKERHUB_IMAGE: ${{ secrets.DOCKERHUB_USER }}/zoo-backend
+  APP_VERSION: '1.2.0'
 
 jobs:
-  deploy:
+  build-and-push:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout del codice
         uses: actions/checkout@v4
 
-      # Un unico passo: sceglie tag e hook in base al branch, poi build/push/deploy.
-      # I secret restano in variabili locali della shell (non stampati nei log).
-      - name: Build, push e deploy sull'ambiente giusto
+      - name: Determina ambiente (STAGING o PRODUCTION)
         run: |
           if [ "${{ github.ref_name }}" = "main" ]; then
-            TAG=prod
-            HOOK="${{ secrets.RENDER_HOOK_PROD }}"
+            TAG=prod >> $GITHUB_ENV
+            HOOK="${{ secrets.RENDER_HOOK_PROD }}" >> $GITHUB_ENV
             ENVNAME=produzione
           else
-            TAG=staging
-            HOOK="${{ secrets.RENDER_HOOK_STAGING }}"
+            TAG=staging >> $GITHUB_ENV
+            HOOK="${{ secrets.RENDER_HOOK_STAGING }}" >> $GITHUB_ENV
             ENVNAME=staging
           fi
-          echo "➡️  Deploy in $ENVNAME (immagine tag: $TAG)"
+          echo "➡️  Deploy in $ENVNAME (immagine tag: $TAG versione: $APP_VERSION)"
 
-          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
-          docker build --platform linux/amd64 -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG" .
-          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG"
+      # Calcola lo SHA corto del commit, usato per taggare la build in modo univoco.
+      # - name: Calcola SHA corto
+      #   id: vars
+      #   run: echo "sha_short=$(echo ${{ github.sha }} | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
-          # "Sveglia" il servizio giusto su Render: riscarica l'immagine e riavvia.
-          curl -fsS -X POST "$HOOK"
-          echo "✅ Deploy avviato su $ENVNAME."
+      # Login al registry di Gitea
+      - name: Login Gitea Registry
+        run: echo "${{ secrets.REG_PASS }}" | docker login localhost:3030 -u "${{ secrets.REG_USER }}" --password-stdin
+
+      # Login a Docker Hub
+      - name: Login Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+
+      # Build dell'immagine, taggata con: versione SemVer, versione+sha, e latest.
+      - name:
+          Build immagine
+          # SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
+          # -t "$GITEA_IMAGE:${APP_VERSION}-${SHA_SHORT}" \
+          # -t "$DOCKERHUB_IMAGE:${APP_VERSION}-${SHA_SHORT}" \
+        run: |
+          docker build --platform linux/amd64 \
+            -t "$GITEA_IMAGE:${APP_VERSION}" \
+            -t "$GITEA_IMAGE:${TAG}" \
+            -t "$GITEA_IMAGE:latest" \
+            -t "$DOCKERHUB_IMAGE:${APP_VERSION}" \
+            -t "$DOCKERHUB_IMAGE:${TAG}" \
+            -t "$DOCKERHUB_IMAGE:latest" \
+            .
+
+      # Push sul registry di Gitea
+      - name:
+          Push Gitea Registry
+          # SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
+          # docker push "$GITEA_IMAGE:${APP_VERSION}-${SHA_SHORT}"
+        run: |
+          docker push "$GITEA_IMAGE:${APP_VERSION}"
+          docker push "$GITEA_IMAGE:${TAG}"
+          docker push "$GITEA_IMAGE:latest"
+
+      # Push su Docker Hub
+      - name:
+          Push Docker Hub
+          # SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
+          # docker push "$DOCKERHUB_IMAGE:${APP_VERSION}-${SHA_SHORT}"
+        run: |
+          docker push "$DOCKERHUB_IMAGE:${APP_VERSION}"
+          docker push "$DOCKERHUB_IMAGE:${TAG}"
+          docker push "$DOCKERHUB_IMAGE:latest"
+
+  deploy-render:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - name: Trigger Render Deploy
+        run: curl -fsS -X POST "${HOOK}"
+
+      - name: Attesa avvio
+        run: sleep 60
+
+      - name: Verifica health check
+        run: |
+          if [ "${HOOK}" = "${{ secrets.RENDER_HOOK_PROD }}" ]; then
+            URL_RENDER = https://zoo-prod.onrender.com
+            echo "✅ Deploy avviato su produzione."
+          else
+            URL_RENDER = https://zoo-staging.onrender.com
+            echo "✅ Deploy avviato su staging."
+          fi
+          curl -f "$URL_RENDER"/health || exit 1

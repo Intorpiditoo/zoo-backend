@@ -12,44 +12,40 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+      hook: ${{ steps.vars.outputs.hook }}
+      url: ${{ steps.vars.outputs.url }}
 
     steps:
       - name: Checkout del codice
         uses: actions/checkout@v4
 
       - name: Determina ambiente (STAGING o PRODUCTION)
+        id: vars
         run: |
           if [ "${{ github.ref_name }}" = "main" ]; then
-            TAG=prod >> $GITHUB_ENV
-            HOOK="${{ secrets.RENDER_HOOK_PROD }}" >> $GITHUB_ENV
+            echo "tag=prod" >> "$GITHUB_OUTPUT"
+            echo "hook=${{ secrets.RENDER_HOOK_PROD }}" >> "$GITHUB_OUTPUT"
+            echo "url=https://zoo-prod.onrender.com" >> "$GITHUB_OUTPUT"
             ENVNAME=produzione
           else
-            TAG=staging >> $GITHUB_ENV
-            HOOK="${{ secrets.RENDER_HOOK_STAGING }}" >> $GITHUB_ENV
+            echo "tag=staging" >> "$GITHUB_OUTPUT"
+            echo "hook=${{ secrets.RENDER_HOOK_STAGING }}" >> "$GITHUB_OUTPUT"
+            echo "url=https://zoo-staging.onrender.com" >> "$GITHUB_OUTPUT"
             ENVNAME=staging
           fi
-          echo "➡️  Deploy in $ENVNAME (immagine tag: $TAG versione: $APP_VERSION)"
+          echo "➡️  Deploy in $ENVNAME (versione: $APP_VERSION)"
 
-      # Calcola lo SHA corto del commit, usato per taggare la build in modo univoco.
-      # - name: Calcola SHA corto
-      #   id: vars
-      #   run: echo "sha_short=$(echo ${{ github.sha }} | cut -c1-7)" >> "$GITHUB_OUTPUT"
-
-      # Login al registry di Gitea
       - name: Login Gitea Registry
         run: echo "${{ secrets.REG_PASS }}" | docker login localhost:3030 -u "${{ secrets.REG_USER }}" --password-stdin
 
-      # Login a Docker Hub
       - name: Login Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
 
-      # Build dell'immagine, taggata con: versione SemVer, versione+sha, e latest.
-      - name:
-          Build immagine
-          # SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
-          # -t "$GITEA_IMAGE:${APP_VERSION}-${SHA_SHORT}" \
-          # -t "$DOCKERHUB_IMAGE:${APP_VERSION}-${SHA_SHORT}" \
+      - name: Build immagine
         run: |
+          TAG="${{ steps.vars.outputs.tag }}"
           docker build --platform linux/amd64 \
             -t "$GITEA_IMAGE:${APP_VERSION}" \
             -t "$GITEA_IMAGE:${TAG}" \
@@ -59,22 +55,16 @@ jobs:
             -t "$DOCKERHUB_IMAGE:latest" \
             .
 
-      # Push sul registry di Gitea
-      - name:
-          Push Gitea Registry
-          # SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
-          # docker push "$GITEA_IMAGE:${APP_VERSION}-${SHA_SHORT}"
+      - name: Push Gitea Registry
         run: |
+          TAG="${{ steps.vars.outputs.tag }}"
           docker push "$GITEA_IMAGE:${APP_VERSION}"
           docker push "$GITEA_IMAGE:${TAG}"
           docker push "$GITEA_IMAGE:latest"
 
-      # Push su Docker Hub
-      - name:
-          Push Docker Hub
-          # SHA_SHORT="${{ steps.vars.outputs.sha_short }}"
-          # docker push "$DOCKERHUB_IMAGE:${APP_VERSION}-${SHA_SHORT}"
+      - name: Push Docker Hub
         run: |
+          TAG="${{ steps.vars.outputs.tag }}"
           docker push "$DOCKERHUB_IMAGE:${APP_VERSION}"
           docker push "$DOCKERHUB_IMAGE:${TAG}"
           docker push "$DOCKERHUB_IMAGE:latest"
@@ -85,18 +75,13 @@ jobs:
 
     steps:
       - name: Trigger Render Deploy
-        run: curl -fsS -X POST "${HOOK}"
+        run: curl -fsS -X POST "${{ needs.build-and-push.outputs.hook }}"
 
       - name: Attesa avvio
         run: sleep 60
 
       - name: Verifica health check
         run: |
-          if [ "${HOOK}" = "${{ secrets.RENDER_HOOK_PROD }}" ]; then
-            URL_RENDER = https://zoo-prod.onrender.com
-            echo "✅ Deploy avviato su produzione."
-          else
-            URL_RENDER = https://zoo-staging.onrender.com
-            echo "✅ Deploy avviato su staging."
-          fi
-          curl -f "$URL_RENDER"/health || exit 1
+          URL="${{ needs.build-and-push.outputs.url }}"
+          echo "✅ Verifico deploy su: $URL"
+          curl -f "$URL/health" || exit 1

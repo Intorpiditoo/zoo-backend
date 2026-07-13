@@ -8,10 +8,13 @@
 
 import { Router } from 'express';
 import asyncHandler from '../middleware/asyncHandler.js';
+import authMiddleware from '../middleware/authMiddleware.js';
 import type AnimalController from '../controllers/AnimalController.js';
 
 export default function createAnimalRouter(animalController: AnimalController) {
   const router = Router();
+
+  router.use(authMiddleware); // tutte le rotte di questo router richiedono autenticazione
 
   router.get('/', asyncHandler(animalController.getAll));
   router.get('/:id', asyncHandler(animalController.getById));

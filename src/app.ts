@@ -19,22 +19,26 @@ import AnimalRepository from './repositories/AnimalRepository.js';
 import EnclosureRepository from './repositories/EnclosureRepository.js';
 import KeeperRepository from './repositories/KeeperRepository.js';
 import AdoptionRepository from './repositories/AdoptionRepository.js';
+import UserRepository from './repositories/UserRepository.js';
 
 import AuditLogger from './services/AuditLogger.js';
 import AnimalService from './services/AnimalService.js';
 import EnclosureService from './services/EnclosureService.js';
 import KeeperService from './services/KeeperService.js';
 import AdoptionService from './services/AdoptionService.js';
+import AuthService from './services/AuthService.js';
 
 import AnimalController from './controllers/AnimalController.js';
 import EnclosureController from './controllers/EnclosureController.js';
 import KeeperController from './controllers/KeeperController.js';
 import AdoptionController from './controllers/AdoptionController.js';
+import AuthController from './controllers/AuthController.js';
 
 import createAnimalRouter from './routes/animalRoutes.js';
 import createEnclosureRouter from './routes/enclosureRoutes.js';
 import createKeeperRouter from './routes/keeperRoutes.js';
 import createAdoptionRouter from './routes/adoptionRoutes.js';
+import createAuthRouter from './routes/authRoutes.js';
 
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
@@ -60,6 +64,7 @@ export default function createApp() {
   const enclosureRepository = new EnclosureRepository();
   const keeperRepository = new KeeperRepository();
   const adoptionRepository = new AdoptionRepository();
+  const userRepository = new UserRepository();
 
   // const fakeNotifier = new FakeNotifier();
   // fakeNotifier.invia('Recinto pieno');
@@ -82,11 +87,13 @@ export default function createApp() {
     auditLogger,
     notifier,
   );
+  const authService = new AuthService(userRepository);
 
   const animalController = new AnimalController(animalService);
   const enclosureController = new EnclosureController(enclosureService);
   const keeperController = new KeeperController(keeperService);
   const adoptionController = new AdoptionController(adoptionService);
+  const authController = new AuthController(authService);
 
   // --- HEALTHCHECK ---
   app.get('/health', (req, res) => {
@@ -102,6 +109,7 @@ export default function createApp() {
   app.use('/api/enclosures', createEnclosureRouter(enclosureController));
   app.use('/api/keepers', createKeeperRouter(keeperController));
   app.use('/api/adoptions', createAdoptionRouter(adoptionController));
+  app.use('/api/auth', createAuthRouter(authController));
 
   // Endpoint che espone le metriche (lo leggerà Prometheus).
   app.get('/metrics', async (req, res) => {

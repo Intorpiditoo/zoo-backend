@@ -9,13 +9,13 @@ export default class AuthService {
     const user = await this.userRepository.findByUsername(username);
 
     if (!user) {
-      throw new Error('Credenziali non valide');
+      throw new Error('Nome utente non valido');
     }
 
     const passwordMatch = await bcrypt.compare(password, user.password);
 
     if (!passwordMatch) {
-      throw new Error('Credenziali non valide');
+      throw new Error('Password non valida');
     }
 
     const secret = process.env.JWT_SECRET;

@@ -31,11 +31,11 @@ async function main() {
   const userPassword = await bcrypt.hash('user123', 10);
 
   await prisma.user.create({
-    data: { username: 'Pippofranco', password: adminPassword, role: 'admin' },
+    data: { username: 'admin', password: adminPassword, role: 'admin' },
   });
 
   await prisma.user.create({
-    data: { username: 'Gianfranco', password: userPassword, role: 'user' },
+    data: { username: 'user', password: userPassword, role: 'user' },
   });
 
   // --- GUARDIANI ---

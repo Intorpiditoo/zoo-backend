@@ -5,10 +5,16 @@ export default class AuthController {
   constructor(private authService: AuthService) {}
 
   login = async (req: Request, res: Response): Promise<void> => {
-    const token = await this.authService.login(req.body.username, req.body.password);
+    const { username, password } = req.body;
 
-    res.status(200).json({
-      token,
-    });
+    if (!username || !password) {
+      res.status(400).json({
+        message: 'Nome utente e password sono obbligatori',
+      });
+      return;
+    }
+    const token = await this.authService.login(username, password);
+
+    res.status(200).json({ token });
   };
 }

@@ -16,7 +16,7 @@ export default function authMiddleware(req: AuthRequest, res: Response, next: Ne
 
   if (!authHeader) {
     res.status(401).json({
-      message: 'Token mancante',
+      message: '401 Non autenticato - Token mancante',
     });
     return;
   }
@@ -25,7 +25,7 @@ export default function authMiddleware(req: AuthRequest, res: Response, next: Ne
 
   if (parts.length !== 2 || parts[0] !== 'Bearer') {
     res.status(401).json({
-      message: 'Formato token non valido',
+      message: '401 Non autenticato - Formato token non valido',
     });
     return;
   }
@@ -36,7 +36,7 @@ export default function authMiddleware(req: AuthRequest, res: Response, next: Ne
 
   if (!secret) {
     res.status(500).json({
-      message: 'JWT_SECRET non configurato',
+      message: '500 Internal Server Error - JWT_SECRET non configurato',
     });
     return;
   }
@@ -46,7 +46,7 @@ export default function authMiddleware(req: AuthRequest, res: Response, next: Ne
 
     if (typeof decoded === 'string') {
       res.status(403).json({
-        message: 'Token non valido',
+        message: '403 Non autorizzato - Token non valido',
       });
       return;
     }
@@ -56,7 +56,7 @@ export default function authMiddleware(req: AuthRequest, res: Response, next: Ne
     next();
   } catch {
     res.status(403).json({
-      message: 'Token non valido o scaduto',
+      message: '403 Non autorizzato - Token non valido o scaduto',
     });
   }
 }

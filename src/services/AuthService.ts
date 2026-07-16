@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
+import crypto from 'node:crypto';
 import UserRepository from '../repositories/UserRepository.js';
 
 export default class AuthService {
@@ -48,27 +49,17 @@ export default class AuthService {
       },
     );
 
-    // Generazione del refresh token JWT
-    const refreshToken = jwt.sign(
-      {
-        id: user.id,
-      },
-      secret, // Chiave segreta per firmare il token
-      {
-        issuer: 'zoo-backend-api',
-        audience: 'zoo-api',
-        jwtid: uuidv4(),
-        expiresIn: '7d', // Il refresh token scade dopo 7 giorni
-      },
-    );
+    // Generazione del refresh token come stringa casuale di 64 byte codificata in esadecimale
+    const refreshToken = crypto.randomBytes(64).toString('hex');
+    await this.userRepository.update(Number(user.id), { refreshToken });
 
     return { accessToken, refreshToken };
   }
 
   // Metodo per rinnovare il token di accesso utilizzando un refresh token valido
-  async refresh(refreshToken: string): Promise<{ accessToken: string }> {
+  async refresh(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
     // Controllo se il refresh token è stato fornito
-    if (!refreshToken) {
+    if (!refreshToken || typeof refreshToken !== 'string') {
       throw new Error('400 Bad Request - Refresh token mancante');
     }
 
@@ -78,21 +69,14 @@ export default class AuthService {
       throw new Error('400 Bad Request - JWT_SECRET non configurato');
     }
 
-    // Controllo se il refresh token è valido e decodifico il payload
-    const decoded = jwt.verify(refreshToken, secret, {
-      issuer: 'zoo-backend-api',
-      audience: 'zoo-api',
-    });
+    const payload = await this.userRepository.findByRefreshToken(refreshToken);
 
-    // Controllo se il payload decodificato è un oggetto (JwtPayload) e non una stringa
-    if (typeof decoded === 'string') {
+    if (!payload) {
       throw new Error('400 Bad Request - Refresh token non valido');
     }
 
-    const payload = decoded as JwtPayload;
-
     // Recupero l'utente dal database utilizzando l'id presente nel payload del refresh token
-    const user = await this.userRepository.findById(payload.id);
+    const user = await this.userRepository.findById(Number(payload.id));
 
     if (!user) {
       throw new Error('400 Bad Request - Utente non trovato');
@@ -114,6 +98,10 @@ export default class AuthService {
       },
     );
 
-    return { accessToken: newAccessToken };
+    // Generazione di un nuovo refresh token
+    const newRefreshToken = crypto.randomBytes(64).toString('hex');
+    await this.userRepository.update(Number(user.id), { refreshToken: newRefreshToken });
+
+    return { accessToken: newAccessToken, refreshToken: newRefreshToken };
   }
 }

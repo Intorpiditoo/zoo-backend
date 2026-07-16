@@ -16,6 +16,13 @@ export default class UserRepository {
     return User.fromPrisma(row);
   }
 
+  async findByRefreshToken(refreshToken: string): Promise<User | null> {
+    const row = await prisma.user.findUnique({
+      where: { refreshToken },
+    });
+    return User.fromPrisma(row);
+  }
+
   async findByUsername(username: string): Promise<User | null> {
     const row = await prisma.user.findUnique({
       where: { username },
@@ -31,6 +38,14 @@ export default class UserRepository {
         password: data.password,
         role: data.role,
       },
+    });
+    return User.fromPrisma(row)!;
+  }
+
+  async update(id: number, data: Partial<User>): Promise<User> {
+    const row = await prisma.user.update({
+      where: { id },
+      data,
     });
     return User.fromPrisma(row)!;
   }

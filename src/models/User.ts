@@ -5,6 +5,7 @@ export interface UserInput {
   username: string;
   password: string;
   role?: string;
+  refreshToken?: string | null;
 }
 
 export default class User {
@@ -12,11 +13,13 @@ export default class User {
   username: string;
   password: string;
   role: string;
-  constructor({ id = null, username, password, role = 'user' }: UserInput) {
+  refreshToken: string | null;
+  constructor({ id = null, username, password, role = 'user', refreshToken = null }: UserInput) {
     this.id = id;
     this.username = username;
     this.password = password;
     this.role = role;
+    this.refreshToken = refreshToken;
   }
 
   // --- COMPORTAMENTO 1: validazione ---
@@ -39,6 +42,7 @@ export default class User {
       id: this.id,
       username: this.username,
       role: this.role,
+      refreshToken: this.refreshToken,
     };
   }
 
@@ -49,6 +53,7 @@ export default class User {
       username: record.username,
       password: record.password,
       role: record.role,
+      refreshToken: record.refreshToken,
     });
     return user;
   }

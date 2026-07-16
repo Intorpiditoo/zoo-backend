@@ -47,11 +47,12 @@ export default class AuthController {
         return;
       }
 
-      // Chiamata al servizio di autenticazione per ottenere un nuovo token di accesso
-      const accessToken = await this.authService.refresh(refreshToken);
+      // Chiamata al servizio di autenticazione per rinnovare il token di accesso
+      const { accessToken, refreshToken: newRefreshToken } =
+        await this.authService.refresh(refreshToken);
 
-      // Restituzione del nuovo token di accesso al client
-      res.status(200).json({ accessToken });
+      // Restituzione del nuovo token di accesso e del nuovo refresh token al client
+      res.status(200).json({ accessToken, refreshToken: newRefreshToken });
 
       // In caso di errore, restituisce un messaggio di errore con lo stato 401 (Non autenticato)
     } catch (error) {

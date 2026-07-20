@@ -46,7 +46,13 @@ jobs:
       - name: Build immagine
         run: |
           TAG="${{ steps.vars.outputs.tag }}"
+          if [ "$TAG" = "prod" ]; then
+            NODE_ENV="production"
+          else
+            NODE_ENV="staging"
+          fi
           docker build --platform linux/amd64 \
+            --build-arg NODE_ENV=$NODE_ENV \
             -t "$GITEA_IMAGE:${APP_VERSION}" \
             -t "$GITEA_IMAGE:${TAG}" \
             -t "$GITEA_IMAGE:latest" \

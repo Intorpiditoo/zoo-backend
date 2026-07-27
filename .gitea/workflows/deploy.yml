@@ -173,7 +173,7 @@ jobs:
           ZOO_PRODUCTION: ${{ vars.ZOO_PRODUCTION }}
         run: |
           TAG="${{ needs.build-and-push.outputs.tag }}"
-          DEST="/mnt/c/Users/feder/Desktop/DockerStacks"
+          DEST="/mnt/c/Users/feder/Desktop/DockerStacks/zoo-backend-local"
 
           echo "DEST: $DEST"
           echo "Esiste la cartella?: $(ls -la /mnt/c/Users/feder/Desktop/ 2>&1)"

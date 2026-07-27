@@ -165,12 +165,15 @@ jobs:
         # Il contenuto del file dipende dal branch corrente (main o develop) e quindi dal tag (prod o staging).
         # Il file sovrascrive eventuali versioni precedenti.
         # Si usa printf invece di echo per evitare problemi con caratteri speciali o escape.
+        # sed è un programma Linux "Stream Editor" che legge testo riga per riga e applica trasformazioni
+        # in questo caso 's' serve a sostituire / \\n è il testo da cercare e da sostituire
+        # / \n è il testo che sostituisce e / g sta per global, ovvero fallo un tutto il file
         env:
           ZOO_STAGING: ${{ vars.ZOO_STAGING }}
           ZOO_PRODUCTION: ${{ vars.ZOO_PRODUCTION }}
         run: |
           TAG="${{ needs.build-and-push.outputs.tag }}"
-          DEST="/mnt/c/Users\feder\Desktop\DockerStacks"
+          DEST="/mnt/c/Users/feder/Desktop/DockerStacks"
           mkdir -p "$DEST"
 
           if [ "$TAG" = "prod" ]; then

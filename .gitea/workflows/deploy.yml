@@ -173,12 +173,14 @@ jobs:
           ZOO_PRODUCTION: ${{ vars.ZOO_PRODUCTION }}
         run: |
           TAG="${{ needs.build-and-push.outputs.tag }}"
-          DEST="/mnt/c/Users/feder/Desktop/DockerStacks/zoo-backend-local"
-          mkdir -p "$DEST"
 
           if [ "$TAG" = "prod" ]; then
+            DEST="/mnt/c/Users/feder/Desktop/DockerStacks/zoo-backend-local-prod"
+            mkdir -p "$DEST"
             printf '%s' "$ZOO_PRODUCTION" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           else
+            DEST="/mnt/c/Users/feder/Desktop/DockerStacks/zoo-backend-local-staging"
+            mkdir -p "$DEST"
             printf '%s' "$ZOO_STAGING" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           fi
 

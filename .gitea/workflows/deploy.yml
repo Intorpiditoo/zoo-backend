@@ -164,16 +164,19 @@ jobs:
         # Lo script scrive il file docker-compose.yml nella cartella locale specificata da DEST.
         # Il contenuto del file dipende dal branch corrente (main o develop) e quindi dal tag (prod o staging).
         # Il file sovrascrive eventuali versioni precedenti.
+        # Si usa printf invece di echo per evitare problemi con caratteri speciali o escape.
+        env:
+          ZOO_STAGING: ${{ vars.ZOO_STAGING }}
+          ZOO_PRODUCTION: ${{ vars.ZOO_PRODUCTION }}
         run: |
           TAG="${{ needs.build-and-push.outputs.tag }}"
           DEST="/mnt/c/Users/feder/Desktop/Corso ITS/DockerStacks/zoo-backend-local"
-
-          mkdir -p "$DEST" 
+          mkdir -p "$DEST" # Crea la cartella se non esiste
 
           if [ "$TAG" = "prod" ]; then
-            echo "${{ vars.ZOO_PRODUCTION }}" > "$DEST/docker-compose.yml"
+            printf '%s' "$ZOO_PRODUCTION" > "$DEST/docker-compose.yml"
           else
-            echo "${{ vars.ZOO_STAGING }}" > "$DEST/docker-compose.yml"
+            printf '%s' "$ZOO_STAGING" > "$DEST/docker-compose.yml"
           fi
 
           echo "✅ docker-compose.yml scritto in $DEST (ambiente: $TAG)"

@@ -170,14 +170,8 @@ jobs:
           ZOO_PRODUCTION: ${{ vars.ZOO_PRODUCTION }}
         run: |
           TAG="${{ needs.build-and-push.outputs.tag }}"
-          DEST="/mnt/c/Users/feder/Desktop/Corso ITS/DockerStacks/zoo-backend-local"
-
-          echo "TAG: $TAG"
-          echo "DEST: $DEST"
-          echo "ZOO_STAGING vuoto?: ${#ZOO_STAGING}"
-
-          mkdir -p "$DEST" # Crea la cartella se non esiste
-          ls -la "$DEST"
+          DEST="/mnt/c/Users\feder\Desktop\DockerStacks"
+          mkdir -p "$DEST"
 
           if [ "$TAG" = "prod" ]; then
             printf '%s' "$ZOO_PRODUCTION" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
@@ -185,9 +179,4 @@ jobs:
             printf '%s' "$ZOO_STAGING" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           fi
 
-          echo "--- CONTENUTO FILE ---"
-          cat "$DEST/docker-compose.yml"
-          echo "--- FINE FILE ---"
-
-          ls -la "$DEST"
           echo "✅ docker-compose.yml scritto in $DEST (ambiente: $TAG)"

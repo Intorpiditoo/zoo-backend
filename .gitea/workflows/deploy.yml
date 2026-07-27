@@ -171,7 +171,13 @@ jobs:
         run: |
           TAG="${{ needs.build-and-push.outputs.tag }}"
           DEST="/mnt/c/Users/feder/Desktop/Corso ITS/DockerStacks/zoo-backend-local"
+
+          echo "TAG: $TAG"
+          echo "DEST: $DEST"
+          echo "ZOO_STAGING vuoto?: ${#ZOO_STAGING}"
+
           mkdir -p "$DEST" # Crea la cartella se non esiste
+          ls -la "$DEST"
 
           if [ "$TAG" = "prod" ]; then
             printf '%s' "$ZOO_PRODUCTION" > "$DEST/docker-compose.yml"

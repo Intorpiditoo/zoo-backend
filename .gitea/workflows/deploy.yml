@@ -175,22 +175,27 @@ jobs:
           TAG="${{ needs.build-and-push.outputs.tag }}"
           DEST="/mnt/c/Users/feder/Desktop/DockerStacks/zoo-backend-local"
 
+          echo "TAG: $TAG"
           echo "DEST: $DEST"
-          echo "Esiste la cartella?: $(ls -la /mnt/c/Users/feder/Desktop/ 2>&1)"
+          echo "ZOO_STAGING lunghezza: ${#ZOO_STAGING}"
+          echo "Chi sono io: $(whoami) - $(id)"
+          echo "Esiste la cartella?: $(ls -la /mnt/c/Users/feder/Desktop/DockerStacks/ 2>&1)"
+
           mkdir -p "$DEST"
-          echo "Cartella creata?: $(ls -la "$DEST" 2>&1)"
 
           echo "Permessi file esistente: $(ls -la "$DEST/docker-compose.yml" 2>&1)"
-          echo "Chi sono io: $(whoami) - $(id)"
+          echo "--- PRIMA ---"
+          cat "$DEST/docker-compose.yml" 2>&1
 
+          echo "--- SCRITTURA ---"
           if [ "$TAG" = "prod" ]; then
             printf '%s' "$ZOO_PRODUCTION" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           else
             printf '%s' "$ZOO_STAGING" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           fi
 
-          echo "--- CONTENUTO FILE ---"
+          echo "--- DOPO ---"
           cat "$DEST/docker-compose.yml"
-          echo "--- FINE FILE ---"
+          echo "Data file: $(stat "$DEST/docker-compose.yml")"
 
           echo "✅ docker-compose.yml scritto in $DEST (ambiente: $TAG)"

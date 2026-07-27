@@ -167,19 +167,27 @@ jobs:
         # Si usa printf invece di echo per evitare problemi con caratteri speciali o escape.
         # sed è un programma Linux "Stream Editor" che legge testo riga per riga e applica trasformazioni
         # in questo caso 's' serve a sostituire / \\n è il testo da cercare e da sostituire
-        # / \n è il testo che sostituisce e / g sta per global, ovvero fallo un tutto il file
+        # / \n è il testo che sostituisce e / g (flag) sta per global, ovvero fallo un tutto il file
         env:
           ZOO_STAGING: ${{ vars.ZOO_STAGING }}
           ZOO_PRODUCTION: ${{ vars.ZOO_PRODUCTION }}
         run: |
           TAG="${{ needs.build-and-push.outputs.tag }}"
           DEST="/mnt/c/Users/feder/Desktop/DockerStacks"
+
+          echo "DEST: $DEST"
+          echo "Esiste la cartella?: $(ls -la /mnt/c/Users/feder/Desktop/ 2>&1)"
           mkdir -p "$DEST"
+          echo "Cartella creata?: $(ls -la "$DEST" 2>&1)"
 
           if [ "$TAG" = "prod" ]; then
             printf '%s' "$ZOO_PRODUCTION" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           else
             printf '%s' "$ZOO_STAGING" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           fi
+
+          echo "--- CONTENUTO FILE ---"
+          cat "$DEST/docker-compose.yml"
+          echo "--- FINE FILE ---"
 
           echo "✅ docker-compose.yml scritto in $DEST (ambiente: $TAG)"

@@ -180,9 +180,10 @@ jobs:
           ls -la "$DEST"
 
           if [ "$TAG" = "prod" ]; then
-            printf '%s' "$ZOO_PRODUCTION" > "$DEST/docker-compose.yml"
+            printf '%b' "$ZOO_PRODUCTION" > "$DEST/docker-compose.yml"
           else
-            printf '%s' "$ZOO_STAGING" > "$DEST/docker-compose.yml"
+            printf '%b' "$ZOO_STAGING" > "$DEST/docker-compose.yml"
           fi
 
+          ls -la "$DEST"
           echo "✅ docker-compose.yml scritto in $DEST (ambiente: $TAG)"

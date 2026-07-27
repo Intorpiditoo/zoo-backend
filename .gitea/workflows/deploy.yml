@@ -180,6 +180,9 @@ jobs:
           mkdir -p "$DEST"
           echo "Cartella creata?: $(ls -la "$DEST" 2>&1)"
 
+          echo "Permessi file esistente: $(ls -la "$DEST/docker-compose.yml" 2>&1)"
+          echo "Chi sono io: $(whoami) - $(id)"
+
           if [ "$TAG" = "prod" ]; then
             printf '%s' "$ZOO_PRODUCTION" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
           else

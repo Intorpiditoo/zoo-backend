@@ -84,7 +84,7 @@ Tutte le rotte sotto `/api`, tranne quelle di login, richiedono l'header
 | Risorsa | Rotte |
 | --- | --- |
 | Autenticazione | `POST /api/auth/login`, `POST /api/auth/refresh` |
-| Animali | `GET /api/animals`, `GET /api/animals/:id`, `GET /api/animals/:id/razione`, `POST`, `PUT /:id`, `DELETE /:id` |
+| Animali | `GET /api/animals`, `GET /api/animals/adults`, `GET /api/animals/:id`, `GET /api/animals/:id/razione`, `POST`, `PUT /:id`, `DELETE /:id` |
 | Recinti | `GET /api/enclosures`, `GET /api/enclosures/:id`, `GET /api/enclosures/name/:name`, `POST`, `PUT /:id`, `DELETE /:id` |
 | Custodi | `GET /api/keepers`, `GET /api/keepers/:id`, `GET /api/keepers/name/:name`, `GET /api/keepers/shift/:shift`, `POST`, `PUT /:id`, `DELETE /:id` |
 | Adozioni | `GET /api/adoptions`, `GET /api/adoptions/:id`, `POST /api/adoptions` |
@@ -136,6 +136,6 @@ prisma/           schema, migrazioni e seed
 
 ## Possibili miglioramenti
 
-- `GET /api/animals/adults` è registrata dopo `GET /api/animals/:id`, quindi Express la
-  tratta come un id e non la raggiunge mai: va spostata prima.
 - Aggiungere test automatici e portare la pipeline su GitHub Actions.
+- Sistemare gli errori segnalati da `npm run typecheck`: l'app parte lo stesso perché `tsx`
+  non controlla i tipi.

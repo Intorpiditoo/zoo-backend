@@ -10,6 +10,7 @@
 // ============================================================================
 
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -19,10 +20,23 @@ async function main() {
   // Pulizia: prima le adozioni (lato "molti" rispetto agli animali),
   // poi gli animali (lato "molti" rispetto a recinti/guardiani),
   // poi recinti e guardiani (lato "uno").
+  await prisma.user.deleteMany();
   await prisma.adoption.deleteMany();
   await prisma.animal.deleteMany();
   await prisma.enclosure.deleteMany();
   await prisma.keeper.deleteMany();
+
+  // --- UTENTI ---
+  const adminPassword = await bcrypt.hash('admin123', 10);
+  const userPassword = await bcrypt.hash('user123', 10);
+
+  await prisma.user.create({
+    data: { username: 'admin', password: adminPassword, role: 'admin' },
+  });
+
+  await prisma.user.create({
+    data: { username: 'user', password: userPassword, role: 'user' },
+  });
 
   // --- GUARDIANI ---
   const mario = await prisma.keeper.create({ data: { name: 'Mario', shift: 'Mattino' } });
@@ -115,6 +129,7 @@ async function main() {
   console.log('   Animali creati: 9 (di cui 1 senza recinto)');
   console.log('   Guardiani creati: 4');
   console.log('   Adozioni creati: 5');
+  console.log('   Utenti creati: 2 (1 admin, 1 user)');
 }
 
 main()

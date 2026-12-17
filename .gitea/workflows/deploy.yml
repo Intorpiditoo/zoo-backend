@@ -1,51 +1,187 @@
-# ============================================================================
-#  deploy-staging-prod.yml — Due ambienti (staging + produzione) instradati dal branch
-# ----------------------------------------------------------------------------
-#  Va messo nel repo zoo-backend in:  .gitea/workflows/deploy.yml
-#  A ogni push:
-#    - branch "develop" → costruisce l'immagine :staging, la pubblica su Docker Hub e
-#      fa il deploy sul servizio di STAGING (Render Deploy Hook di staging);
-#    - branch "main"    → idem ma con :prod e il servizio di PRODUZIONE.
-#
-#  PREREQUISITI (una volta sola) — Settings del repo → Actions → Secrets:
-#    DOCKERHUB_USER       = username Docker Hub
-#    DOCKERHUB_TOKEN      = access token Docker Hub
-#    RENDER_HOOK_STAGING  = Deploy Hook del servizio "zoo-staging"
-#    RENDER_HOOK_PROD     = Deploy Hook del servizio "zoo-prod"
-# ============================================================================
+# -----------------------------------------------------------------------------
+# CONFIGURAZIONE INIZIALE ED EVENTI (TRIGGER)
+# -----------------------------------------------------------------------------
 
-name: Deploy staging / produzione
+# Nome della pipeline visualizzato nell'interfaccia di GitHub
+name: Build, Push & Deploy
 
+# 'on' definisce l'evento che fa partire la pipeline
 on:
   push:
-    branches: [develop, main] # ascolto DUE branch
+    # La pipeline si attiva solo se il push avviene sui rami main o develop
+    branches: [main, develop]
 
+# -----------------------------------------------------------------------------
+# VARIABILI D'AMBIENTE GLOBALI (Accessibili da tutti i job)
+# -----------------------------------------------------------------------------
+env:
+  # Percorso dell'immagine sul registro privato Gitea.
+  # '${{ github.repository }}' inserisce in automatico il nome del tuo progetto (es. utente/repo)
+  GITEA_IMAGE: localhost:3030/${{ github.repository }}
+
+  # Percorso dell'immagine su Docker Hub.
+  # '${{ secrets.DOCKERHUB_USER }}' recupera in modo sicuro l'utente dai GitHub Secrets
+  DOCKERHUB_IMAGE: ${{ secrets.DOCKERHUB_USER }}/zoo-backend
+
+  # Versione testuale fissa dell'applicazione da usare come tag
+  APP_VERSION: '1.2.0'
+
+# -----------------------------------------------------------------------------
+# DEFINIZIONE DEI LAVORI (JOBS)
+# -----------------------------------------------------------------------------
 jobs:
-  deploy:
+  # -----------------------------------------------------------------------------
+  # JOB 1: Compilazione e invio delle immagini Docker
+  # -----------------------------------------------------------------------------
+  build-and-push:
+    # Esegue il lavoro su una macchina virtuale Linux Ubuntu aggiornata
     runs-on: ubuntu-latest
+
+    # Esporta i valori creati all'interno del job per renderli leggibili da altri job esterni della pipeline
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+      hook: ${{ steps.vars.outputs.hook }}
+      url: ${{ steps.vars.outputs.url }}
+
     steps:
+      # Step 1: Scarica il codice del repository dentro la macchina virtuale
       - name: Checkout del codice
         uses: actions/checkout@v4
 
-      # Un unico passo: sceglie tag e hook in base al branch, poi build/push/deploy.
-      # I secret restano in variabili locali della shell (non stampati nei log).
-      - name: Build, push e deploy sull'ambiente giusto
+      # Step 2: Riconosce il branch e imposta le variabili specifiche di ambiente
+      - name: Determina ambiente (STAGING o PRODUCTION)
+        # ID univoco per permettere agli altri step di leggere i suoi output
+        id: vars
+        # Il simbolo '|' permette di scrivere uno script Bash su più righe
+        # ${{ github.ref_name }} contiene il nome del branch corrente (es. main o develop)
+        # Se siamo sul branch main, imposta i dati per la produzione
+        # Se siamo su develop (o altri branch), imposta i dati per lo staging
+        # Si utilizza >> per aggiungere più righe al file di output senza sovrascriverlo
+        # Mentre invece > sovrascriverebbe il file e cancellerebbe eventuali righe già presenti
+        # Infine stampa un messaggio informativo visibile nei log di GitHub
         run: |
           if [ "${{ github.ref_name }}" = "main" ]; then
-            TAG=prod
-            HOOK="${{ secrets.RENDER_HOOK_PROD }}"
+            echo "tag=prod" >> "$GITHUB_OUTPUT"
+            echo "hook=${{ secrets.RENDER_HOOK_PROD }}" >> "$GITHUB_OUTPUT"
+            echo "url=https://zoo-prod.onrender.com" >> "$GITHUB_OUTPUT"
             ENVNAME=produzione
           else
-            TAG=staging
-            HOOK="${{ secrets.RENDER_HOOK_STAGING }}"
+            echo "tag=staging" >> "$GITHUB_OUTPUT"
+            echo "hook=${{ secrets.RENDER_HOOK_STAGING }}" >> "$GITHUB_OUTPUT"
+            echo "url=https://zoo-staging.onrender.com" >> "$GITHUB_OUTPUT"
             ENVNAME=staging
           fi
-          echo "➡️  Deploy in $ENVNAME (immagine tag: $TAG)"
+          echo "➡️  Deploy in $ENVNAME (versione: $APP_VERSION)"
 
-          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
-          docker build --platform linux/amd64 -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG" .
-          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG"
+      # Step 3: Autenticazione sul registro privato Gitea
+      - name: Login Gitea Registry
+        # 'echo |' passa la password in modo sicuro al comando successivo.
+        # '--password-stdin' evita che la password venga scritta in chiaro nei log.
+        run: echo "${{ secrets.REG_PASS }}" | docker login localhost:3030 -u "${{ secrets.REG_USER }}" --password-stdin
 
-          # "Sveglia" il servizio giusto su Render: riscarica l'immagine e riavvia.
-          curl -fsS -X POST "$HOOK"
-          echo "✅ Deploy avviato su $ENVNAME."
+      # Step 4: Autenticazione sul registro pubblico Docker Hub
+      - name: Login Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+
+      # Step 5: Compilazione dell'immagine Docker
+      - name: Build immagine
+        # Recupera il tag generato dallo step 'vars' (prod o staging) - TAG="${{ steps.vars.outputs.tag }}"
+        # Avvia la build impostando l'architettura standard a 64 bit (--platform) - docker build --platform linux/amd64
+        # Passa l'argomento NODE_ENV e assegna contemporaneamente 6 tag diversi alla stessa build - --build-arg NODE_ENV=$NODE_ENV
+        # Il punto finale indica a Docker di cercare il Dockerfile nella cartella corrente
+        run: |
+          TAG="${{ steps.vars.outputs.tag }}"
+          if [ "$TAG" = "prod" ]; then
+            NODE_ENV="production"
+          else
+            NODE_ENV="staging"
+          fi
+          docker build --platform linux/amd64 \
+            --build-arg NODE_ENV=$NODE_ENV \
+            -t "$GITEA_IMAGE:${APP_VERSION}" \
+            -t "$GITEA_IMAGE:${TAG}" \
+            -t "$GITEA_IMAGE:latest" \
+            -t "$DOCKERHUB_IMAGE:${APP_VERSION}" \
+            -t "$DOCKERHUB_IMAGE:${TAG}" \
+            -t "$DOCKERHUB_IMAGE:latest" \
+            .
+
+      # Step 6: Pubblicazione delle immagini sul server Gitea
+      - name: Push Gitea Registry
+        run: |
+          TAG="${{ steps.vars.outputs.tag }}"
+          docker push "$GITEA_IMAGE:${APP_VERSION}"
+          docker push "$GITEA_IMAGE:${TAG}"
+          docker push "$GITEA_IMAGE:latest"
+
+      # Step 7: Pubblicazione delle immagini su Docker Hub
+      - name: Push Docker Hub
+        run: |
+          TAG="${{ steps.vars.outputs.tag }}"
+          docker push "$DOCKERHUB_IMAGE:${APP_VERSION}"
+          docker push "$DOCKERHUB_IMAGE:${TAG}"
+          docker push "$DOCKERHUB_IMAGE:latest"
+
+  # -----------------------------------------------------------------------------
+  # JOB 2: Rilascio dell'applicazione su Render
+  # -----------------------------------------------------------------------------
+  deploy-render:
+    runs-on: ubuntu-latest
+    # Vincolo: questo job si avvia SOLO se il job 'build-and-push' termina con successo
+    needs: build-and-push
+
+    steps:
+      # Step 1: Invia una richiesta HTTP per svegliare Render e avviare il deploy
+      - name: Trigger Render Deploy
+        # curl effettua la chiamata. -fsS silenzia i log ma mostra gli errori bloccanti se fallisce.
+        # -X POST indica il metodo di chiamata corretto richiesto dai Webhook.
+        run: curl -fsS -X POST "${{ needs.build-and-push.outputs.hook }}"
+
+      # Step 2: Pausa strategica
+      - name: Attesa avvio
+        # Ferma la pipeline per 60 secondi per dare tempo a Render di scaricare la nuova immagine
+        run: sleep 60
+
+      # Step 3: Controllo finale sulla stabilità dell'applicazione
+      - name: Verifica health check
+        # Recupera l'URL del sito (prod o staging) dal job precedente - URL="${{ needs.build-and-push.outputs.url }}"
+        # Interroga la pagina /health del sito.
+        # Se il sito risponde con un errore (es. 500 o 404), '|| exit 1' fa fallire immediatamente l'intera pipeline
+        run: |
+          URL="${{ needs.build-and-push.outputs.url }}"
+          echo "✅ Verifico deploy su: $URL"
+          curl -f "$URL/health" || exit 1
+
+  # -----------------------------------------------------------------------------
+  # JOB 3: Scrittura del docker-compose.yml in locale
+  # -----------------------------------------------------------------------------
+  deploy-local:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - name: Scrivi docker-compose.yml nella cartella locale
+        # Lo script scrive il file docker-compose.yml nella cartella locale specificata da DEST.
+        # Il contenuto del file dipende dal branch corrente (main o develop) e quindi dal tag (prod o staging).
+        # Il file sovrascrive eventuali versioni precedenti.
+        # Si usa printf invece di echo per evitare problemi con caratteri speciali o escape.
+        # sed è un programma Linux "Stream Editor" che legge testo riga per riga e applica trasformazioni
+        # in questo caso 's' serve a sostituire / \\n è il testo da cercare e da sostituire
+        # / \n è il testo che sostituisce e / g (flag) sta per global, ovvero fallo un tutto il file
+        env:
+          ZOO_STAGING: ${{ vars.ZOO_STAGING }}
+          ZOO_PRODUCTION: ${{ vars.ZOO_PRODUCTION }}
+        run: |
+          TAG="${{ needs.build-and-push.outputs.tag }}"
+
+          if [ "$TAG" = "prod" ]; then
+            DEST="/mnt/c/Users/feder/Desktop/DockerStacks/zoo-backend-local-prod"
+            mkdir -p "$DEST"
+            printf '%s' "$ZOO_PRODUCTION" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
+          else
+            DEST="/mnt/c/Users/feder/Desktop/DockerStacks/zoo-backend-local-staging"
+            mkdir -p "$DEST"
+            printf '%s' "$ZOO_STAGING" | sed 's/\\n/\n/g' > "$DEST/docker-compose.yml"
+          fi
+
+          echo "✅ docker-compose.yml scritto in $DEST (ambiente: $TAG)"

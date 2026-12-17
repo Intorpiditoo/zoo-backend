@@ -18,6 +18,11 @@
 # riproducibili.
 FROM node:20-slim
 
+# Variabile d'ambiente NODE_ENV: "production" di default come fail safe
+# Mentre nell'effettivo il valore viene acquisito dalla pipeline nello step di build dell'immagine.
+ARG NODE_ENV=production
+ENV NODE_ENV=$NODE_ENV
+
 # Prisma ha bisogno di openssl per il suo motore; ca-certificates per scaricare in
 # sicurezza. Puliamo la cache di apt nello stesso RUN per non gonfiare l'immagine.
 RUN apt-get update && apt-get install -y --no-install-recommends \

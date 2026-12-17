@@ -89,4 +89,19 @@ model Adoption {
   animalId    Int
   animal      Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ----------------------------------------------------------------------------
+//  MODELLO: User (utente) — per autenticazione e autorizzazione
+// ----------------------------------------------------------------------------
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  password     String
+  role         String   @default("user")
+  refreshToken String?  @unique // Token di refresh opzionale (può essere null se l'utente non ha effettuato il login)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

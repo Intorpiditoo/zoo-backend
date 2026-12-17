@@ -4,10 +4,13 @@
 
 import { Router } from 'express';
 import asyncHandler from '../middleware/asyncHandler.js';
+import authMiddleware from '../middleware/authMiddleware.js';
 import type KeeperController from '../controllers/KeeperController.js';
 
 export default function createKeeperRouter(keeperController: KeeperController) {
   const router = Router();
+
+  router.use(authMiddleware); // tutte le rotte di questo router richiedono autenticazione
 
   router.get('/', asyncHandler(keeperController.getAll));
   router.get('/:id', asyncHandler(keeperController.getById));

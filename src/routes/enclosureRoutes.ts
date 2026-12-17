@@ -4,10 +4,14 @@
 
 import { Router } from 'express';
 import asyncHandler from '../middleware/asyncHandler.js';
+import authMiddleware from '../middleware/authMiddleware.js';
+
 import type EnclosureController from '../controllers/EnclosureController.js';
 
 export default function createEnclosureRouter(enclosureController: EnclosureController) {
   const router = Router();
+
+  router.use(authMiddleware); // tutte le rotte di questo router richiedono autenticazione
 
   router.get('/', asyncHandler(enclosureController.getAll));
   router.get('/:id', asyncHandler(enclosureController.getById));
